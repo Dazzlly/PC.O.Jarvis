@@ -9,7 +9,7 @@ import sys
 import click
 from rich.console import Console
 
-from openjarvis.cli._banner import print_banner
+from openjarvis.cli._ui_helpers import print_banner
 from openjarvis.core.config import load_config
 from openjarvis.core.credentials import inject_credentials
 from openjarvis.core.events import EventBus

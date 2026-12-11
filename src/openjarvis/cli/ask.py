@@ -14,9 +14,11 @@ import click
 from rich.console import Console
 from rich.table import Table
 
-from openjarvis.cli._banner import print_banner
-from openjarvis.cli._tool_names import resolve_tool_names
-from openjarvis.cli.hints import hint_no_engine
+from openjarvis.cli._ui_helpers import (
+    hint_no_engine,
+    print_banner,
+    resolve_tool_names,
+)
 from openjarvis.core.config import JarvisConfig, load_config
 from openjarvis.core.events import EventBus, EventType
 from openjarvis.core.types import Message, Role
@@ -868,7 +870,7 @@ def ask(
             sys.exit(1)
     if capture_screen:
         try:
-            from openjarvis.cli._screen import capture_screen_to_temp
+            from openjarvis.cli._ui_helpers import capture_screen_to_temp
 
             _shot = capture_screen_to_temp()
             with open(_shot, "rb") as _fh:

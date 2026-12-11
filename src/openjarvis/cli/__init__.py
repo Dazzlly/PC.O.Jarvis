@@ -90,15 +90,17 @@ def cli(ctx: click.Context, verbose: bool, quiet: bool, pick_model_bare: bool) -
 
     # First-run guard — routes bare `jarvis` to chat or init.
     if ctx.invoked_subcommand is None:
-        from openjarvis.cli._first_run import check_and_route
+        from openjarvis.cli._ui_helpers import check_and_route
 
         check_and_route(ctx)
 
 
 cli.add_command(scan, "scan")
 if not _DATA_BOUNDARY_BOOTSTRAP:
+    from openjarvis.cli import _extra_cmds, _ops_cmds, _ui_helpers
     from openjarvis.cli._bootstrap import bootstrap_cmd
-    from openjarvis.cli.add_cmd import add
+    from openjarvis.cli._extra_cmds import add, pearl, registry, vault
+    from openjarvis.cli._ops_cmds import auth, gateway, tool, tunnel, workflow
     from openjarvis.cli.agent_cmd import agent
     from openjarvis.cli.ask import ask
     from openjarvis.cli.bench_cmd import bench
@@ -113,7 +115,6 @@ if not _DATA_BOUNDARY_BOOTSTRAP:
     from openjarvis.cli.doctor_cmd import doctor
     from openjarvis.cli.eval_cmd import eval_group
     from openjarvis.cli.feedback_cmd import feedback_group
-    from openjarvis.cli.gateway_cmd import gateway
     from openjarvis.cli.gui_cmd import gui
     from openjarvis.cli.host_cmd import host
     from openjarvis.cli.init_cmd import init
@@ -122,17 +123,36 @@ if not _DATA_BOUNDARY_BOOTSTRAP:
     from openjarvis.cli.model import model
     from openjarvis.cli.operators_cmd import operators
     from openjarvis.cli.optimize_cmd import optimize_group
-    from openjarvis.cli.pearl_cmd import pearl
     from openjarvis.cli.quickstart_cmd import quickstart
-    from openjarvis.cli.registry_cmd import registry
     from openjarvis.cli.scheduler_cmd import scheduler
     from openjarvis.cli.self_update_cmd import self_update
     from openjarvis.cli.serve import serve
     from openjarvis.cli.skill_cmd import skill
     from openjarvis.cli.telemetry_cmd import telemetry
-    from openjarvis.cli.tool_cmd import tool
-    from openjarvis.cli.vault_cmd import vault
-    from openjarvis.cli.workflow_cmd import workflow
+
+    # Backward-compatible module aliases for external callers and test suites.
+    for _mod_name, _target in (
+        ("_analytics_consent", _ui_helpers),
+        ("_banner", _ui_helpers),
+        ("_chat_banner", _ui_helpers),
+        ("_chat_notifications", _ui_helpers),
+        ("_first_run", _ui_helpers),
+        ("_install_detect", _ui_helpers),
+        ("_presets", _ui_helpers),
+        ("_screen", _ui_helpers),
+        ("_tool_names", _ui_helpers),
+        ("hints", _ui_helpers),
+        ("auth_cmd", _ops_cmds),
+        ("gateway_cmd", _ops_cmds),
+        ("tool_cmd", _ops_cmds),
+        ("tunnel_cmd", _ops_cmds),
+        ("workflow_cmd", _ops_cmds),
+        ("add_cmd", _extra_cmds),
+        ("pearl_cmd", _extra_cmds),
+        ("registry_cmd", _extra_cmds),
+        ("vault_cmd", _extra_cmds),
+    ):
+        sys.modules.setdefault(f"openjarvis.cli.{_mod_name}", _target)
 
     cli.add_command(init, "init")
     cli.add_command(ask, "ask")
@@ -187,21 +207,8 @@ if not _DATA_BOUNDARY_BOOTSTRAP:
         )
     cli.add_command(self_update, "self-update")
     cli.add_command(bootstrap_cmd, "_bootstrap")
-
-    # Gateway CLI commands (lazy import to avoid pulling starlette)
-    try:
-        from openjarvis.cli.auth_cmd import auth
-
-        cli.add_command(auth, "auth")
-    except ImportError:
-        pass
-
-    try:
-        from openjarvis.cli.tunnel_cmd import tunnel
-
-        cli.add_command(tunnel, "tunnel")
-    except ImportError:
-        pass
+    cli.add_command(auth, "auth")
+    cli.add_command(tunnel, "tunnel")
 
 
 def main() -> None:

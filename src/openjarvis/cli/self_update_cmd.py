@@ -23,7 +23,7 @@ from pathlib import Path
 import click
 
 import openjarvis
-from openjarvis.cli._install_detect import detect_install
+from openjarvis.cli._ui_helpers import detect_install
 
 
 def _update_git_checkout(repo_root: Path) -> int:

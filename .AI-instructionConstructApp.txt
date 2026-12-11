@@ -35,19 +35,38 @@ atualizado a cada nova versão.
      ARM64 nativo com backend Python x64 em emulação) e Linux x64 (DEB, RPM,
      AppImage, `.run`, `.tar.gz`).
 
-- Limite de arquivos para Google AI Studio (atualizado em 2026-12-11):
-  - O sync atual importou exatamente **1.000 arquivos** do GitHub (teto de
-    importação do Google AI Studio), truncando alfabeticamente logo após
-    `src/openjarvis/memory/extractor.py`.
-  - Após a reconstrução do portal (`vite.config.ts`, `tsconfig.json`,
-    `src/site/*`, 8 arquivos) + `bun.lock` gerado pelo sandbox, o workspace
-    local soma **1.012 arquivos** (excluindo `node_modules/`, `dist/` e
-    `.playwright-cli/`).
+- Limite de arquivos para Google AI Studio (atualizado em 2026-12-11 — Nível 1 + Nível 2.2):
+  - O import original atingiu o teto de **1.000 arquivos** do Google AI Studio,
+    truncando alfabeticamente logo após `src/openjarvis/memory/extractor.py`.
+  - Após aplicar o **Nível 1 completo** (arquivamento de `docs/`, `mkdocs.yml`,
+    `examples/`, `src/openjarvis/agents/hybrid/` e suites acadêmicas de
+    `src/openjarvis/evals/`) e o **Nível 2 até Etapa 2** (consolidação de 13
+    testes puros de `frontend/src/lib/` em 3 arquivos e 19 módulos pequenos de
+    `src/openjarvis/cli/` em `_ui_helpers.py`, `_ops_cmds.py` e `_extra_cmds.py`
+    com aliases de compatibilidade em `sys.modules`), este workspace caiu de
+    **1.007** para **699 arquivos** (-308 arquivos, excluindo `node_modules/`,
+    `dist/`, `.playwright-cli/` e `bun.lock`).
+  - No clone Git completo (somando `server/`, `traces/`, `tests/` enxuto e
+    lockfiles), o branch `main` fica confortavelmente abaixo de 1.000 arquivos
+    para o re-sync definitivo com o Google AI Studio.
   - NUNCA recriar pastas duplicadas antigas (`src/site/components/`,
     `src/site/data/`, `src/site/lib/`) nem commitar caches, `node_modules/`,
     `dist/`, `target/` ou arquivos temporários que inflam a contagem.
   - Em `.gitignore`, manter `/site/` ancorado na raiz (igual a `/traces/`)
     para que o MkDocs não oculte `src/site/` do Git nem do scanner Tailwind v4.
+
+- Estratégia oficial de 3 branches no GitHub (`scripts/prepare-slim-branches.sh`):
+  1. `main`: código enxuto de produção (Python + Rust + Tauri Desktop +
+     instaladores), sempre abaixo de 1.000 arquivos para sync integral com o
+     Google AI Studio.
+  2. `Arquivo`: preserva integralmente documentação MkDocs (`docs/`,
+     `mkdocs.yml`), `examples/`, agentes experimentais (`agents/hybrid/`) e
+     benchmarks acadêmicos (`evals/datasets`, `evals/scorers`, `tests/evals/`).
+     Workflow `.github/workflows/docs.yml` dispara apenas no branch `Arquivo`
+     ou `workflow_dispatch`.
+  3. `Repo-Page`: branch dedicado à publicação do Portal no GitHub Pages via
+     `.github/workflows/pages.yml` (dispara em push no branch `Repo-Page` ou
+     `workflow_dispatch`), eliminando qualquer conflito com `docs.yml`.
 
 ================================================================================
 2. ARQUITETURA E MAPA DE COMPONENTES
@@ -57,8 +76,11 @@ atualizado a cada nova versão.
    - Python suportado: >=3.11,<3.14 (wheel numpy Windows exige <3.14).
    - Gerenciamento de pacotes: `uv` + `hatchling` / `hatch-vcs`.
    - CLI entrypoints: `jarvis` (`openjarvis.cli:main`) e `openjarvis-eval`.
+     Módulos auxiliares consolidados em `src/openjarvis/cli/_ui_helpers.py`,
+     `_ops_cmds.py` e `_extra_cmds.py` (com aliases retrocompatíveis em
+     `sys.modules` registrados por `src/openjarvis/cli/__init__.py`).
    - Submódulos críticos: `core/`, `agents/`, `channels/`, `connectors/`,
-     `engine/`, `evals/`, `hardware/`, `memory/`, `mining/`, `server/`,
+     `engine/`, `evals/core/`, `hardware/`, `memory/`, `mining/`, `server/`,
      `traces/`, `tools/`.
    - Bridge WhatsApp: `src/openjarvis/channels/whatsapp_baileys_bridge/`
      (Node.js, mantido com 0 vulnerabilidades via npm audit).
@@ -73,6 +95,9 @@ atualizado a cada nova versão.
 3) Aplicação Desktop (`frontend/`, `frontend/src-tauri/`)
    - Frontend: React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + Zustand +
      Vitest (`frontend/package.json`). Node >=22.22, npm@11.19.0.
+   - Testes unitários puros consolidados em `frontend/src/lib/pure-utils.test.ts`,
+     `store.test.ts` e `api-clients.test.ts` (testes com `vi.mock` mantidos
+     isolados para não colidir no hoisting do Vitest).
    - Shell nativo: Tauri v2 (`frontend/src-tauri/tauri.conf.json`,
      `frontend/src-tauri/Cargo.toml`, `frontend/src-tauri/Cargo.lock`).
    - Credenciais de API em nuvem no Desktop usam `keyring` nativo do SO
@@ -82,14 +107,17 @@ atualizado a cada nova versão.
    - SPA leve na raiz servida na porta 3000 (`npm run dev` / `npm run build`).
    - Arquivos consolidados em `src/site/`: `App.tsx`, `data.ts`, `portalLogic.ts`,
      `portalLogic.test.ts`, `main.tsx`, `index.css`.
+   - Diagrama de arquitetura copiado para `assets/OpenJarvis_Architecture.png`
+     para independência total da pasta `docs/` (arquivada em `Arquivo`).
    - Empacotamento reproduzível via `scripts/build-installers.sh` + `packaging/`
      gerando artefatos em `public/downloads/`, `manifest.json` e `SHA256SUMS.txt`.
 
-5) Documentação (`docs/`, `mkdocs.yml`, `README.md`, `SECURITY.md`, `CHANGELOG.md`)
-   - MkDocs Material + `mkdocstrings[python]` (publicado separadamente ou via
-     `.github/workflows/docs.yml`).
-   - IMPORTANTE: Não publicar `docs.yml` e `pages.yml` competindo pelo mesmo
-     ambiente `github-pages` ao mesmo tempo sem coordenação.
+5) Documentação & Legado (Branch `Arquivo`)
+   - `docs/`, `mkdocs.yml`, `examples/`, `src/openjarvis/agents/hybrid/` e
+     benchmarks acadêmicos de `src/openjarvis/evals/` vivem no branch `Arquivo`.
+   - `.github/workflows/docs.yml` atua exclusivamente em `Arquivo` e
+     `.github/workflows/pages.yml` atua em `Repo-Page`, garantindo zero conflito
+     de deploy no ambiente `github-pages`.
 
 ================================================================================
 3. REGRAS INVIOLÁVEIS DE CÓDIGO, SEGURANÇA E QUALIDADE

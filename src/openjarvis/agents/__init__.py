@@ -84,13 +84,8 @@ try:
 except ImportError:
     pass
 
-# Hybrid local+cloud paradigm agents (Minions, Conductor, Archon, Advisors,
-# SkillOrchestra, ToolOrchestra). Each module registers under its own name
-# via @AgentRegistry.register(). Optional deps may make some unavailable.
-try:
-    import openjarvis.agents.hybrid  # noqa: F401
-except ImportError:
-    pass
+# Experimental hybrid local+cloud paradigm agents (Minions, Conductor, Archon,
+# Advisors, SkillOrchestra, ToolOrchestra) are archived on the `Arquivo` branch.
 
 # Registry alias: "react" -> NativeReActAgent (for backward compat)
 try:

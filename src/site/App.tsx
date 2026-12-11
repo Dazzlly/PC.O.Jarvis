@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import demoReelImg from '../../assets/openjarvis_demo_reel.webp';
-import architectureImg from '../../docs/assets/OpenJarvis_Architecture.png';
+import architectureImg from '../../assets/OpenJarvis_Architecture.png';
 import {
   CHANGELOG_RELEASES,
   DESKTOP_PARITY_MATRIX,

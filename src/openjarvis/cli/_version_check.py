@@ -131,7 +131,7 @@ def _do_check() -> None:
 
     try:
         if Version(latest) > Version(current):
-            from openjarvis.cli._install_detect import detect_install
+            from openjarvis.cli._ui_helpers import detect_install
 
             cmd = detect_install().upgrade_command
             alternative = (

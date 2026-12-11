@@ -11,10 +11,13 @@ from rich.console import Console
 from rich.markup import escape
 from rich.panel import Panel
 
-from openjarvis.cli._analytics_consent import apply_analytics_choice
-from openjarvis.cli._banner import print_banner
 from openjarvis.cli._bootstrap import detect_cloud_keys
-from openjarvis.cli._presets import preset_search_paths, resolve_preset
+from openjarvis.cli._ui_helpers import (
+    apply_analytics_choice,
+    preset_search_paths,
+    print_banner,
+    resolve_preset,
+)
 from openjarvis.cli.model import find_model_spec, hf_download, ollama_pull
 from openjarvis.cli.scan_cmd import PrivacyScanner
 from openjarvis.core.config import (

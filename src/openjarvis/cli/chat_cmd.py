@@ -12,7 +12,7 @@ from rich.markdown import Markdown
 from rich.markup import escape
 
 from openjarvis.cli._runtime_panel import runtime_cli_options
-from openjarvis.cli._tool_names import resolve_tool_names
+from openjarvis.cli._ui_helpers import resolve_tool_names
 from openjarvis.cli._voice_chat import VOICE_EXIT, VoiceSession, read_voice_input, speak
 from openjarvis.core.config import load_config
 from openjarvis.core.events import EventBus
@@ -367,15 +367,16 @@ def chat(
 
     # Background-work status banner (disappears after first user message)
     from openjarvis.cli._bg_state import get_status
-    from openjarvis.cli._chat_banner import render_startup_banner
+    from openjarvis.cli._ui_helpers import (
+        NotificationDispatcher,
+        render_startup_banner,
+    )
 
     _banner = render_startup_banner(get_status())
     if _banner:
         console.print(f"[dim cyan]{_banner}[/dim cyan]")
 
     # Completion-notification dispatcher (fires once per task per session)
-    from openjarvis.cli._chat_notifications import NotificationDispatcher
-
     _notifications = NotificationDispatcher(get_status())
 
     # Automatic long-term memory — extracts durable facts in the background.

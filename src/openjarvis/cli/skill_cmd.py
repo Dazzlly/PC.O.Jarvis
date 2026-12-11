@@ -147,7 +147,7 @@ def _skill_tool_names(mgr: SkillManager, skill_name: str) -> list[str]:
 def run(skill_name: str, arg: tuple):
     """Execute a stepped skill using configured security and tool permissions."""
     import openjarvis.tools  # noqa: F401
-    from openjarvis.cli._tool_names import resolve_tool_names
+    from openjarvis.cli._ui_helpers import resolve_tool_names
     from openjarvis.cli.ask import _build_tools
     from openjarvis.core.registry import ToolRegistry
     from openjarvis.security import setup_security

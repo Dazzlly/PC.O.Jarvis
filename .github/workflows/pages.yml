@@ -2,7 +2,7 @@ name: Deploy GitHub Pages Portal
 
 on:
   push:
-    branches: [main]
+    branches: [Repo-Page]
     paths:
       - 'index.html'
       - 'package.json'
@@ -10,7 +10,6 @@ on:
       - 'src/site/**'
       - 'public/**'
       - 'assets/**'
-      - 'docs/assets/**'
       - 'scripts/build-installers.sh'
       - 'CHANGELOG.md'
       - 'SECURITY.md'
