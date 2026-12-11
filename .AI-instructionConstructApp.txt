@@ -44,7 +44,7 @@ atualizado a cada nova versão.
     testes puros de `frontend/src/lib/` em 3 arquivos e 19 módulos pequenos de
     `src/openjarvis/cli/` em `_ui_helpers.py`, `_ops_cmds.py` e `_extra_cmds.py`
     com aliases de compatibilidade em `sys.modules`), este workspace caiu de
-    **1.007** para **699 arquivos** (-308 arquivos, excluindo `node_modules/`,
+    **1.007** para **700 arquivos** (-307 arquivos, excluindo `node_modules/`,
     `dist/`, `.playwright-cli/` e `bun.lock`).
   - No clone Git completo (somando `server/`, `traces/`, `tests/` enxuto e
     lockfiles), o branch `main` fica confortavelmente abaixo de 1.000 arquivos
@@ -217,40 +217,57 @@ E) Empacotamento de Distribuição (Portal)
 5. PENDÊNCIAS CONHECIDAS E ESTADO ATUAL DO WORKSPACE (2026-12-11)
 ================================================================================
 
-O import atual do Google AI Studio atingiu o teto de **1.000 arquivos** e
-truncou alfabeticamente após `src/openjarvis/memory/extractor.py`. Por isso,
-os itens que estão presentes neste workspace já foram corrigidos aqui, e os
-itens em pastas truncadas devem ser executados no clone Git completo local:
+O import anterior do Google AI Studio havia atingido o teto de **1.000 arquivos**
+e truncado alfabeticamente após `src/openjarvis/memory/extractor.py`. Com a
+otimização concluída abaixo (Nível 1 + Nível 2.2) e a separação em 3 branches
+minúsculos (`main`, `arquivo`, `repo-page`), o projeto está pronto para ser
+reimportado integralmente em um novo workspace do Google AI Studio.
 
-[CONCLUÍDO NESTE WORKSPACE — 2026-12-11]
+[CONCLUÍDO — 2026-12-11]
 - Portal GitHub Pages reconstruído e validado em `src/site/` + `vite.config.ts`
-  + `tsconfig.json` (7 testes em `src/site/portalLogic.test.ts` + build `dist/site`).
+  + `tsconfig.json` (7/7 testes em `src/site/portalLogic.test.ts`, `tsc --noEmit`,
+  build `dist/site` e verificação visual em Chromium desktop + mobile).
 - `.gitignore`: ancorado `/site/` na raiz (corrige scanner Tailwind v4 e evita
   que `src/site/` seja ignorado acidentalmente).
 - `frontend/scripts/check-audit.mjs` e `check-audit.node-test.mjs`: exceção
-  dev-only de `deepmerge` (antes vencida em `2026-11-27`) renovada para
-  `2027-03-01` (dentro do teto de 90 dias, 5/5 testes passando).
-- `.github/security/advisory-exceptions.json`: todas as 8 exceções (antes
-  vencendo em `2026-12-16`) renovadas para `2027-03-01`, validadas por
-  `scripts/security/audit_dependencies.py` (`read_policy` OK para `2026-12-11`).
+  dev-only de `deepmerge` renovada para `2027-03-01` (5/5 testes passando).
+- `.github/security/advisory-exceptions.json`: todas as 8 exceções renovadas
+  para `2027-03-01`, validadas por `scripts/security/audit_dependencies.py`.
 - `README.md` (badge `v1.1.1-beta`) e `SECURITY.md` (tabela de versões
   suportadas incluindo `1.1.1-beta` e `1.0.5`) sincronizados.
-- `.github/workflows/docs.yml` e `pages.yml` conferidos: `docs.yml` só faz
-  deploy no Pages em `workflow_dispatch`, eliminando conflito com `pages.yml`
-  em pushes no branch `main`.
+- **Nível 1 (Arquivamento para branch `arquivo`)**:
+  - Diagrama movido para `assets/OpenJarvis_Architecture.png` (`src/site/App.tsx`
+    atualizado e verificado sem imagens quebradas).
+  - Removidos do `main`: `docs/`, `mkdocs.yml`, `examples/`,
+    `src/openjarvis/agents/hybrid/` e suites acadêmicas de `src/openjarvis/evals/`
+    (mantendo `evals/core/`, `evals/cli.py`, `evals/skill_benchmark.py` e
+    backends core).
+  - Workflows alinhados em minúsculo: `.github/workflows/docs.yml` → `arquivo`,
+    `.github/workflows/pages.yml` → `repo-page`, e passo do exemplo arquivado
+    removido de `.github/workflows/ci.yml`.
+- **Nível 2 (Etapas 1 e 2)**:
+  - 13 testes unitários puros de `frontend/src/lib/` consolidados em 3 arquivos
+    (`pure-utils.test.ts`, `store.test.ts`, `api-clients.test.ts`); os 10 testes
+    com `vi.mock` mantidos isolados.
+  - 19 módulos pequenos de `src/openjarvis/cli/` consolidados em `_ui_helpers.py`,
+    `_ops_cmds.py` e `_extra_cmds.py` com aliases retrocompatíveis em `sys.modules`
+    registrados em `src/openjarvis/cli/__init__.py` (`compileall` 100% OK).
+- Script idempotente criado em `scripts/prepare-slim-branches.sh` para dividir
+  o clone local em `main`, `arquivo` e `repo-page` (total local caiu de 1.007
+  para **700 arquivos**).
 
-[P1] CONFERIR INTEGRIDADE DE DIRETÓRIOS TRUNCADOS NO CLONE GIT COMPLETO
-- Os diretórios/arquivos abaixo ficaram fora do teto de 1.000 arquivos do AI
-  Studio e DEVEM ser verificados no clone Git completo (GitHub):
+[P1] PRIMEIRA AÇÃO NO NOVO PROJETO DO GOOGLE AI STUDIO (PÓS-REIMPORT)
+- Conferir se a contagem total de arquivos do `main` ficou < 1.000 e se TODOS
+  os diretórios antes truncados chegaram íntegros:
   - `src/openjarvis/traces/` (incluindo `store.py` com FTS5 `#1138`)
   - `src/openjarvis/server/` (`app.py`, `api_routes.py`, `connectors_router.py`)
   - `src/openjarvis/tools/`, `src/openjarvis/hardware/`, `src/openjarvis/mining/`
-  - `tests/` (suíte completa exigida por `CI / test` com cobertura >= 60%)
+  - `tests/` (sem `tests/evals/` nem `tests/agents/hybrid/`, arquivados em `arquivo`)
   - `uv.lock`, `rust/Cargo.lock`, `frontend/src-tauri/Cargo.lock`
 - Se `src/openjarvis/traces/` tiver sido removida por engano em algum sync no
-  GitHub, restaurar via histórico Git (`git checkout HEAD~1 -- src/openjarvis/traces`).
+  GitHub, restaurar via histórico Git (`git checkout arquivo -- src/openjarvis/traces`).
 
-[P2] FECHAR ALERTAS CODEQL #40–#44 EM `src/openjarvis/server/` (NO CLONE GIT)
+[P2] FECHAR ALERTAS CODEQL #40–#44 EM `src/openjarvis/server/`
 - Aplicar validação estrita de caminho (`Path.resolve().is_relative_to(base.resolve())`)
   e sanitização de nomes nos arquivos do servidor Python:
   - `src/openjarvis/server/api_routes.py` (linha ~346 — alerta #40)
@@ -274,7 +291,8 @@ itens em pastas truncadas devem ser executados no clone Git completo local:
 - `CI / test` (Python 3.11 & 3.12, `maturin develop`, `pytest --cov-fail-under=60`)
 - `CI / test-windows` (Python 3.12 & 3.13, `GlobalMemoryStatusEx`, `openjarvis_rust`)
 - `Deploy GitHub Pages Portal` (`.github/workflows/pages.yml`) — em Settings ->
-  Pages manter publicação via GitHub Actions para o Portal (`pages.yml`).
+  Pages manter `Source = GitHub Actions` e em Settings -> Environments ->
+  `github-pages` autorizar o branch `repo-page`.
 - `Auto-tag on main push` (`.github/workflows/autotag.yml`) — pula com aviso
   limpo em forks sem tags `vX.Y.Z`.
 
