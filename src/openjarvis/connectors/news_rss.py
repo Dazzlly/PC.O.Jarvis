@@ -10,6 +10,7 @@ from __future__ import annotations
 import http.client
 import ipaddress
 import json
+import re
 import socket
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
@@ -28,6 +29,7 @@ from openjarvis.core.registry import ConnectorRegistry
 _DEFAULT_CONFIG_PATH = str(DEFAULT_CONFIG_DIR / "connectors" / "news_rss.json")
 _MAX_REDIRECTS = 5
 _MAX_FEED_BYTES = 10 * 1024 * 1024
+_XML_FORBIDDEN_DECL_RE = re.compile(r"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -232,7 +234,9 @@ def _fetch_feed(url: str) -> str:
 
 def _parse_rss_items(xml_text: str, max_items: int = 5) -> List[Dict[str, str]]:
     """Parse RSS or Atom XML and return up to *max_items* entries."""
-    root = ET.fromstring(xml_text)
+    if _XML_FORBIDDEN_DECL_RE.search(xml_text):
+        raise ValueError("RSS feed XML must not contain DOCTYPE or ENTITY declarations")
+    root = ET.fromstring(xml_text)  # nosec B314
     items: List[Dict[str, str]] = []
 
     # RSS 2.0: <rss><channel><item>

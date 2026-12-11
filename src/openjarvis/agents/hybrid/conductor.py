@@ -35,6 +35,7 @@ import os
 import re
 import shutil
 import tempfile
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -175,8 +176,12 @@ def _parse_plan(text: str, n_workers: int):
 
 
 def _vllm_alive(base_url: str) -> bool:
+    target_url = base_url.rstrip("/") + "/models"
+    parsed = urllib.parse.urlparse(target_url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return False
     try:
-        with urllib.request.urlopen(base_url.rstrip("/") + "/models", timeout=3) as r:
+        with urllib.request.urlopen(target_url, timeout=3) as r:  # nosec B310
             return r.status == 200
     except Exception:
         return False

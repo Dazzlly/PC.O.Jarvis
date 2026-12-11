@@ -9,6 +9,8 @@ on:
       - 'vite.config.ts'
       - 'src/site/**'
       - 'public/**'
+      - 'assets/**'
+      - 'docs/assets/**'
       - 'scripts/build-installers.sh'
       - 'CHANGELOG.md'
       - 'SECURITY.md'

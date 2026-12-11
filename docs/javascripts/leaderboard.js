@@ -1,23 +1,27 @@
 (function () {
   "use strict";
 
-  var SUPABASE_URL =
-    window.OPENJARVIS_SUPABASE_URL || "https://mtbtgpwzrbostweaanpr.supabase.co";
+  function resolveSupabaseUrl(candidate) {
+    var fallback = "https://mtbtgpwzrbostweaanpr.supabase.co";
+    if (!candidate || typeof candidate !== "string") return fallback;
+    try {
+      var parsed = new URL(candidate);
+      if (parsed.protocol === "https:" && parsed.hostname) {
+        return parsed.origin;
+      }
+    } catch (_) {
+      // Fall back to default HTTPS origin on invalid override.
+    }
+    return fallback;
+  }
+
+  var SUPABASE_URL = resolveSupabaseUrl(window.OPENJARVIS_SUPABASE_URL);
   var SUPABASE_ANON_KEY = window.OPENJARVIS_SUPABASE_ANON_KEY || "";
 
   var PAGE_SIZE = 50;
   var allRows = [];
   var currentPage = 0;
 
-  // Outlier detection — hide entries with values that are physically
-  // implausible relative to their token count.  Thresholds are ~1000x
-  // above legitimate per-token values to avoid false positives.
-  // Outlier bounds. Set well above realistic upper limits but tight
-  // enough to drop the pre-fix bimodal Group B (1-5 Wh/token, ~3e16
-  // FLOPs/token) — see the leaderboard PR for the full diagnosis.
-  // Realistic per-token rates on a consumer GPU + 10–30B local model:
-  // ~0.001 Wh/token, ~1e10–1e11 FLOPs/token. We allow 500× and 10,000×
-  // headroom respectively for inefficient hardware / larger models.
   var MAX_ENERGY_WH_PER_TOKEN = 0.5;        // legit ≈ 0.001 Wh/tok
   var MAX_FLOPS_PER_TOKEN = 1e15;           // legit ≈ 1e11 /tok
   var MAX_DOLLAR_PER_TOKEN = 25.0 / 1e6;   // hard ceiling: $25/1M output
@@ -35,16 +39,6 @@
     );
   }
 
-  // Distinguish "user actually has zero work done" from "user's energy /
-  // FLOPs telemetry never landed". The latter happens when the server
-  // submits with valid dollar savings + token counts but the per-record
-  // energy stamp was missing (pre-fix builds, GPU energy meter
-  // unavailable, etc.). Without this check those rows show as "0.00 Wh"
-  // and skew the rankings + headline totals.
-  //
-  // Threshold: 1000 tokens is well above any single chat-turn — if a
-  // user has that many tokens recorded but no measured energy, the
-  // telemetry is incomplete, not legitimately zero.
   var MIN_TOKENS_FOR_TELEMETRY = 1000;
 
   function isMissingTelemetry(row) {
@@ -52,12 +46,6 @@
     var energy = Number(row.energy_wh_saved) || 0;
     var flops = Number(row.flops_saved) || 0;
     return tokens > MIN_TOKENS_FOR_TELEMETRY && energy === 0 && flops === 0;
-  }
-
-  function escapeHtml(s) {
-    var el = document.createElement("span");
-    el.textContent = s;
-    return el.innerHTML;
   }
 
   function fmtLarge(n) {
@@ -72,6 +60,30 @@
     return Math.max(1, Math.ceil(allRows.length / PAGE_SIZE));
   }
 
+  function renderStatusRow(tbody, message, isError) {
+    var tr = document.createElement("tr");
+    var td = document.createElement("td");
+    td.colSpan = 7;
+    td.style.textAlign = "center";
+    td.style.padding = "48px";
+    if (isError) {
+      td.style.color = "var(--md-accent-fg-color)";
+    } else {
+      td.style.opacity = "0.5";
+    }
+    td.textContent = message;
+    tr.appendChild(td);
+    tbody.replaceChildren(tr);
+  }
+
+  function makeCell(className, text, title) {
+    var td = document.createElement("td");
+    if (className) td.className = className;
+    if (title) td.title = title;
+    td.textContent = text;
+    return td;
+  }
+
   function renderPage() {
     var tbody = document.getElementById("leaderboard-body");
     if (!tbody) return;
@@ -80,36 +92,41 @@
     var end = Math.min(start + PAGE_SIZE, allRows.length);
     var pageRows = allRows.slice(start, end);
 
-    var html = "";
+    var fragment = document.createDocumentFragment();
     for (var j = 0; j < pageRows.length; j++) {
       var rank = start + j + 1;
       var rankClass = rank <= 3 ? " lb-rank-" + rank : "";
       var medal =
         rank === 1 ? "\uD83E\uDD47" : rank === 2 ? "\uD83E\uDD48" : rank === 3 ? "\uD83E\uDD49" : "";
       var row = pageRows[j];
-      // Render "—" for energy / FLOPs columns when telemetry didn't
-      // land (vs the user genuinely having 0). The dollar / request /
-      // token columns are unaffected because those measurements landed
-      // even when energy didn't.
       var missing = isMissingTelemetry(row);
-      var energyCell = missing
-        ? '<td class="lb-number lb-missing" title="Energy telemetry missing for this entry">—</td>'
-        : '<td class="lb-number">' + Number(row.energy_wh_saved || 0).toFixed(2) + "</td>";
-      var flopsCell = missing
-        ? '<td class="lb-number lb-missing" title="FLOPs telemetry missing for this entry">—</td>'
-        : '<td class="lb-number">' + fmtLarge(Number(row.flops_saved || 0)) + "</td>";
-      html +=
-        "<tr>" +
-        '<td><span class="lb-rank' + rankClass + '">' + (medal || rank) + "</span></td>" +
-        '<td class="lb-name">' + escapeHtml(row.display_name || "Anonymous") + "</td>" +
-        '<td class="lb-number">$' + Number(row.dollar_savings || 0).toFixed(4) + "</td>" +
-        energyCell +
-        flopsCell +
-        '<td class="lb-number">' + Number(row.total_calls || 0).toLocaleString() + "</td>" +
-        '<td class="lb-number">' + Number(row.total_tokens || 0).toLocaleString() + "</td>" +
-        "</tr>";
+
+      var tr = document.createElement("tr");
+
+      var rankTd = document.createElement("td");
+      var rankSpan = document.createElement("span");
+      rankSpan.className = "lb-rank" + rankClass;
+      rankSpan.textContent = String(medal || rank);
+      rankTd.appendChild(rankSpan);
+      tr.appendChild(rankTd);
+
+      tr.appendChild(makeCell("lb-name", String(row.display_name || "Anonymous")));
+      tr.appendChild(makeCell("lb-number", "$" + Number(row.dollar_savings || 0).toFixed(4)));
+
+      if (missing) {
+        tr.appendChild(makeCell("lb-number lb-missing", "\u2014", "Energy telemetry missing for this entry"));
+        tr.appendChild(makeCell("lb-number lb-missing", "\u2014", "FLOPs telemetry missing for this entry"));
+      } else {
+        tr.appendChild(makeCell("lb-number", Number(row.energy_wh_saved || 0).toFixed(2)));
+        tr.appendChild(makeCell("lb-number", fmtLarge(Number(row.flops_saved || 0))));
+      }
+
+      tr.appendChild(makeCell("lb-number", Number(row.total_calls || 0).toLocaleString()));
+      tr.appendChild(makeCell("lb-number", Number(row.total_tokens || 0).toLocaleString()));
+
+      fragment.appendChild(tr);
     }
-    tbody.innerHTML = html;
+    tbody.replaceChildren(fragment);
 
     renderPagination();
   }
@@ -120,24 +137,41 @@
 
     var pages = totalPages();
     if (pages <= 1) {
-      container.innerHTML = "";
+      container.replaceChildren();
       return;
     }
 
-    var prevDisabled = currentPage === 0;
-    var nextDisabled = currentPage >= pages - 1;
+    var prevBtn = document.createElement("button");
+    prevBtn.type = "button";
+    prevBtn.className = "lb-page-btn";
+    prevBtn.id = "lb-prev";
+    prevBtn.disabled = currentPage === 0;
+    prevBtn.textContent = "\u2190 Prev";
+    prevBtn.onclick = function () {
+      if (currentPage > 0) {
+        currentPage--;
+        renderPage();
+      }
+    };
 
-    container.innerHTML =
-      '<button class="lb-page-btn"' + (prevDisabled ? " disabled" : "") + ' id="lb-prev">' +
-      "\u2190 Prev</button>" +
-      '<span class="lb-page-info">Page ' + (currentPage + 1) + " of " + pages + "</span>" +
-      '<button class="lb-page-btn"' + (nextDisabled ? " disabled" : "") + ' id="lb-next">' +
-      "Next \u2192</button>";
+    var info = document.createElement("span");
+    info.className = "lb-page-info";
+    info.textContent = "Page " + (currentPage + 1) + " of " + pages;
 
-    var prevBtn = document.getElementById("lb-prev");
-    var nextBtn = document.getElementById("lb-next");
-    if (prevBtn) prevBtn.onclick = function () { if (currentPage > 0) { currentPage--; renderPage(); } };
-    if (nextBtn) nextBtn.onclick = function () { if (currentPage < pages - 1) { currentPage++; renderPage(); } };
+    var nextBtn = document.createElement("button");
+    nextBtn.type = "button";
+    nextBtn.className = "lb-page-btn";
+    nextBtn.id = "lb-next";
+    nextBtn.disabled = currentPage >= pages - 1;
+    nextBtn.textContent = "Next \u2192";
+    nextBtn.onclick = function () {
+      if (currentPage < pages - 1) {
+        currentPage++;
+        renderPage();
+      }
+    };
+
+    container.replaceChildren(prevBtn, info, nextBtn);
   }
 
   function loadLeaderboard() {
@@ -145,20 +179,11 @@
     if (!tbody) return;
 
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-      tbody.innerHTML =
-        '<tr><td colspan="7" style="text-align:center;padding:48px;opacity:0.5">' +
-        "Leaderboard not configured yet.</td></tr>";
+      renderStatusRow(tbody, "Leaderboard not configured yet.", false);
       return;
     }
 
     fetch(
-      // `methodology_version=gte.1` filter excludes rows that the
-      // leaderboard-correctness migration quarantined (version 0). Rows
-      // written by current and future clients carry version >= 1, so this
-      // is forward-compatible — pre-fix corrupt rows hide at the query
-      // level (fewer bytes over the wire than client-side outlier
-      // filtering), and downstream client-side checks remain as a
-      // belt-and-suspenders second line of defence.
       SUPABASE_URL +
         "/rest/v1/savings_entries?select=display_name,dollar_savings,energy_wh_saved,flops_saved,total_calls,total_tokens&methodology_version=gte.1&order=dollar_savings.desc&limit=1000",
       {
@@ -173,10 +198,8 @@
         return res.json();
       })
       .then(function (rows) {
-        if (!rows.length) {
-          tbody.innerHTML =
-            '<tr><td colspan="7" style="text-align:center;padding:48px;opacity:0.5">' +
-            "No entries yet. Be the first to opt in!</td></tr>";
+        if (!Array.isArray(rows) || !rows.length) {
+          renderStatusRow(tbody, "No entries yet. Be the first to opt in!", false);
           return;
         }
 
@@ -184,9 +207,7 @@
         currentPage = 0;
 
         if (!allRows.length) {
-          tbody.innerHTML =
-            '<tr><td colspan="7" style="text-align:center;padding:48px;opacity:0.5">' +
-            "No valid entries yet. Be the first to opt in!</td></tr>";
+          renderStatusRow(tbody, "No valid entries yet. Be the first to opt in!", false);
           renderPagination();
           return;
         }
@@ -214,11 +235,7 @@
         renderPage();
       })
       .catch(function (err) {
-        tbody.innerHTML =
-          '<tr><td colspan="7" style="text-align:center;padding:48px;color:var(--md-accent-fg-color)">' +
-          "Failed to load leaderboard: " +
-          escapeHtml(String(err)) +
-          "</td></tr>";
+        renderStatusRow(tbody, "Failed to load leaderboard: " + String(err), true);
       });
   }
 

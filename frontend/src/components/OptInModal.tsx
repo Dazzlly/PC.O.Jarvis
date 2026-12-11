@@ -206,7 +206,7 @@ export function OptInModal({ onClose }: OptInModalProps) {
           <a
             href="https://open-jarvis.github.io/OpenJarvis/telemetry/"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="inline-block underline mt-1"
           >Privacy details</a>
         </div>

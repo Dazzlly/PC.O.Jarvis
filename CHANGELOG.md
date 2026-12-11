@@ -37,6 +37,19 @@ pre-release installers.
   `package-lock.json`) to resolve all 28 bridge dependency advisories.
 - **Explicit workflow permissions** (`.github/workflows/*.yml`). Declared
   least-privilege `permissions:` across all GitHub Actions workflows.
+- **Hardened blob store, RLM sandbox, RSS XML parser, URL helpers, and web popups**
+  (`src/openjarvis/connectors/attachment_store.py`,
+  `src/openjarvis/agents/rlm_repl.py`, `src/openjarvis/connectors/news_rss.py`,
+  `src/openjarvis/agents/hybrid/{advisors,conductor,minions}.py`,
+  `src/openjarvis/cli/mine_cmd.py`,
+  `frontend/src/components/setup/SourceConnectFlow.tsx`,
+  `frontend/src/pages/AgentsPage.tsx`, `frontend/src/components/OptInModal.tsx`,
+  `docs/javascripts/leaderboard.js`). Added SHA-256 format & base-directory
+  confinement in `AttachmentStore.get_content()`, AST + restricted-builtins
+  sandboxing in `RLMRepl`, DTD/entity rejection in RSS XML parsing, HTTP(S)
+  scheme checks before `urllib.request.urlopen()`, private `mkdtemp()` log
+  directories, `noopener,noreferrer` popup/link hardening with timer cleanup,
+  and pure DOM rendering in `leaderboard.js`.
 
 ### Fixed
 
@@ -49,8 +62,11 @@ pre-release installers.
   field so `TYPE_CHECKING`-only annotations (`MiningConfig`) never trigger
   `NameError`.
 - **GitHub Pages & autotag workflows** (`.github/workflows/docs.yml`,
-  `.github/workflows/autotag.yml`). Prevented Pages deployment collisions and
-  cleanly skipped autotagging on forks without upstream release tags.
+  `.github/workflows/pages.yml`, `.github/workflows/autotag.yml`,
+  `src/site/portalLogic.test.ts`). Prevented Pages deployment collisions,
+  prevented CI timestamp archive mismatches from failing `npm test` on
+  GitHub Actions runners, and cleanly skipped autotagging on forks without
+  upstream release tags.
 
 ### Changed
 

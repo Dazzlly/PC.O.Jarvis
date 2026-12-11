@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 import time
 from pathlib import Path
@@ -21,6 +22,8 @@ from typing import Dict, List, Optional
 # ---------------------------------------------------------------------------
 # DDL
 # ---------------------------------------------------------------------------
+
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 _CREATE_TABLE = """
 CREATE TABLE IF NOT EXISTS attachments (
@@ -69,7 +72,7 @@ class AttachmentStore:
 
     def _setup(self) -> None:
         self._conn.execute("PRAGMA journal_mode=WAL;")
-        self._conn.execute(f"{_CREATE_TABLE}")
+        self._conn.execute(_CREATE_TABLE)
         self._conn.commit()
 
     # ------------------------------------------------------------------
@@ -160,8 +163,13 @@ class AttachmentStore:
 
     def get_content(self, sha: str) -> Optional[bytes]:
         """Return the raw bytes for *sha*, or ``None`` if the blob is missing."""
-        blob_path = self._base_dir / sha[:2] / sha
-        if not blob_path.exists():
+        if not isinstance(sha, str) or not _SHA256_RE.fullmatch(sha):
+            return None
+        base_resolved = self._base_dir.resolve()
+        blob_path = (base_resolved / sha[:2] / sha).resolve()
+        if not blob_path.is_relative_to(base_resolved):
+            return None
+        if not blob_path.is_file():
             return None
         return blob_path.read_bytes()
 

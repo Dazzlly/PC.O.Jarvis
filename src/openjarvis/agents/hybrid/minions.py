@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import json as _json
 import sys
+import tempfile
 import types
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -616,7 +617,7 @@ class MinionsAgent(LocalCloudAgent):
             raise ValueError(f"unsupported cloud endpoint: {self._cloud_endpoint!r}")
 
         cls = Minions if mode == "minions" else Minion
-        log_dir = cfg.get("log_dir") or "/tmp/minions_logs"
+        log_dir = cfg.get("log_dir") or tempfile.mkdtemp(prefix="openjarvis_minions_")
         protocol = cls(
             local_client=local_client,
             remote_client=cloud_client,

@@ -8,6 +8,9 @@ sub-LM calls.
 
 from __future__ import annotations
 
+import ast
+import builtins
+import importlib
 import io
 from contextlib import redirect_stderr, redirect_stdout
 from typing import Any, Callable, Dict, List, Optional
@@ -40,6 +43,123 @@ _BLOCKED_PATTERNS = [
     "urllib",
 ]
 
+_SAFE_MODULE_SET = frozenset(_SAFE_MODULES)
+
+_BLOCKED_CALL_NAMES = frozenset(
+    {
+        "eval",
+        "exec",
+        "compile",
+        "open",
+        "__import__",
+        "breakpoint",
+        "input",
+        "memoryview",
+    }
+)
+
+_BLOCKED_DUNDER_NAMES = frozenset(
+    {
+        "__builtins__",
+        "__import__",
+        "__loader__",
+        "__spec__",
+        "__subclasses__",
+        "__globals__",
+        "__code__",
+        "__closure__",
+    }
+)
+
+_SAFE_BUILTIN_NAMES = (
+    "abs",
+    "all",
+    "any",
+    "ascii",
+    "bin",
+    "bool",
+    "bytearray",
+    "bytes",
+    "callable",
+    "chr",
+    "complex",
+    "dict",
+    "divmod",
+    "enumerate",
+    "filter",
+    "float",
+    "format",
+    "frozenset",
+    "hasattr",
+    "hash",
+    "hex",
+    "int",
+    "isinstance",
+    "issubclass",
+    "iter",
+    "len",
+    "list",
+    "map",
+    "max",
+    "min",
+    "next",
+    "object",
+    "oct",
+    "ord",
+    "pow",
+    "print",
+    "range",
+    "repr",
+    "reversed",
+    "round",
+    "set",
+    "slice",
+    "sorted",
+    "str",
+    "sum",
+    "tuple",
+    "type",
+    "zip",
+    "Exception",
+    "ValueError",
+    "TypeError",
+    "KeyError",
+    "IndexError",
+    "RuntimeError",
+    "StopIteration",
+    "ZeroDivisionError",
+    "AttributeError",
+    "AssertionError",
+    "ImportError",
+)
+
+
+def _safe_import(
+    name: str,
+    globals: Any = None,
+    locals: Any = None,
+    fromlist: Any = (),
+    level: int = 0,
+) -> Any:
+    """Restrict runtime imports inside RLMRepl strictly to ``_SAFE_MODULES``."""
+    del globals, locals
+    if level != 0:
+        raise ImportError("Relative imports are not allowed in RLMRepl")
+    top_level = name.split(".", 1)[0]
+    if top_level not in _SAFE_MODULE_SET:
+        raise ImportError(f"Import of module '{name}' is blocked in RLMRepl")
+    return builtins.__import__(name, None, None, fromlist, 0)
+
+
+def _build_safe_builtins() -> Dict[str, Any]:
+    safe: Dict[str, Any] = {
+        name: getattr(builtins, name)
+        for name in _SAFE_BUILTIN_NAMES
+        if hasattr(builtins, name)
+    }
+    safe["__import__"] = _safe_import
+    return safe
+
 
 class RLMRepl:
     """Sandboxed Python REPL with persistent namespace for the RLM agent.
@@ -68,14 +188,12 @@ class RLMRepl:
         self._final_value: Any = None
         self._tool_call_fn = tool_call_fn
 
-        # Build namespace
-        self._namespace: Dict[str, Any] = {}
+        # Build restricted namespace
+        self._namespace: Dict[str, Any] = {"__builtins__": _build_safe_builtins()}
 
         # Inject safe stdlib modules
         for mod_name in _SAFE_MODULES:
             try:
-                import importlib
-
                 self._namespace[mod_name] = importlib.import_module(mod_name)
             except ImportError:
                 pass
@@ -194,10 +312,37 @@ class RLMRepl:
         return _wrapper
 
     def security_check(self, code: str) -> Optional[str]:
-        """Check code for dangerous patterns. Returns error message or None."""
+        """Check code for dangerous patterns and AST constructs. Returns error or None."""
         for pattern in _BLOCKED_PATTERNS:
             if pattern in code:
                 return f"Blocked: code contains prohibited pattern '{pattern}'"
+        try:
+            tree = ast.parse(code, mode="exec")
+        except SyntaxError:
+            # Let execute() surface normal SyntaxError formatting
+            return None
+
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    top = alias.name.split(".", 1)[0]
+                    if top not in _SAFE_MODULE_SET:
+                        return f"Blocked: import of module '{alias.name}' is not allowed"
+            elif isinstance(node, ast.ImportFrom):
+                if node.level != 0 or not node.module:
+                    return "Blocked: relative imports are not allowed"
+                top = node.module.split(".", 1)[0]
+                if top not in _SAFE_MODULE_SET:
+                    return f"Blocked: import from module '{node.module}' is not allowed"
+            elif isinstance(node, ast.Attribute):
+                if node.attr.startswith("__") and node.attr.endswith("__"):
+                    return f"Blocked: access to dunder attribute '{node.attr}' is not allowed"
+            elif isinstance(node, ast.Name):
+                if node.id in _BLOCKED_DUNDER_NAMES:
+                    return f"Blocked: access to '{node.id}' is not allowed"
+            elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                if node.func.id in _BLOCKED_CALL_NAMES:
+                    return f"Blocked: call to '{node.func.id}()' is not allowed"
         return None
 
     def execute(self, code: str) -> str:
@@ -215,7 +360,7 @@ class RLMRepl:
 
         try:
             with redirect_stdout(stdout_buf), redirect_stderr(stderr_buf):
-                exec(code, self._namespace)  # noqa: S102
+                exec(code, self._namespace)  # noqa: S102  # nosec B102
         except Exception as exc:
             error_msg = f"{type(exc).__name__}: {exc}"
             return error_msg

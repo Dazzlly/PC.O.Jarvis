@@ -24,6 +24,7 @@ Ported from ``hybrid-local-cloud-compute/adapters/advisors_adapter.py``.
 from __future__ import annotations
 
 import json
+import urllib.parse
 import urllib.request
 from typing import Any, Dict, Optional, Tuple
 
@@ -79,8 +80,12 @@ def _resolve_local_model(endpoint: str, registry_model: str) -> str:
     whatever the server reports first. Avoids 404s when cell config names
     a model id (e.g. ``Qwen3.5-9B``) that's different from what's loaded.
     """
+    target_url = endpoint.rstrip("/") + "/models"
+    parsed = urllib.parse.urlparse(target_url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return registry_model
     try:
-        with urllib.request.urlopen(endpoint.rstrip("/") + "/models", timeout=5) as r:
+        with urllib.request.urlopen(target_url, timeout=5) as r:  # nosec B310
             data = json.loads(r.read())
         served = [m["id"] for m in data.get("data", [])]
     except Exception:

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Circle,
@@ -8,8 +8,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { SOURCE_CATALOG } from '../../types/connectors';
-import { connectSource, getConnector } from '../../lib/connectors-api';
-import { getBase } from '../../lib/api';
+import { connectSource, getConnector, openOAuthPopup } from '../../lib/connectors-api';
 import type { ConnectRequest, ConnectorMeta } from '../../types/connectors';
 
 // ---------------------------------------------------------------------------
@@ -152,19 +151,34 @@ function OAuthPanel({
   isConnecting: boolean;
 }) {
   const [waiting, setWaiting] = useState(false);
+  const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearTimers = () => {
+    if (pollIntervalRef.current !== null) {
+      clearInterval(pollIntervalRef.current);
+      pollIntervalRef.current = null;
+    }
+    if (pollTimeoutRef.current !== null) {
+      clearTimeout(pollTimeoutRef.current);
+      pollTimeoutRef.current = null;
+    }
+  };
+
+  useEffect(() => clearTimers, []);
 
   const startOAuth = () => {
-    // Open the server's OAuth start endpoint which redirects to the provider
-    const oauthUrl = `${getBase()}/v1/connectors/${encodeURIComponent(connectorId)}/oauth/start`;
-    window.open(oauthUrl, '_blank', 'width=600,height=700');
+    clearTimers();
+    // Open the validated server OAuth start endpoint with noopener,noreferrer
+    openOAuthPopup(connectorId, authUrl);
     setWaiting(true);
 
     // Poll for connection status
-    const interval = setInterval(async () => {
+    pollIntervalRef.current = setInterval(async () => {
       try {
         const info = await getConnector(connectorId);
         if (info.connected) {
-          clearInterval(interval);
+          clearTimers();
           setWaiting(false);
           onConnect({});
         }
@@ -174,8 +188,8 @@ function OAuthPanel({
     }, 2000);
 
     // Stop polling after 3 minutes
-    setTimeout(() => {
-      clearInterval(interval);
+    pollTimeoutRef.current = setTimeout(() => {
+      clearTimers();
       setWaiting(false);
     }, 180000);
   };

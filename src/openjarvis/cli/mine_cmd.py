@@ -87,12 +87,20 @@ def _select_provider(provider: str) -> str:
     return "cpu-pearl"
 
 
+def _validate_http_url(url: str) -> str:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError("URL must use http or https scheme with a valid host")
+    return url
+
+
 def _stats_from_metrics_url(
     metrics_url: str,
     provider_id: str,
 ) -> tuple[Any | None, str | None]:
     try:
-        with urllib.request.urlopen(metrics_url, timeout=2.0) as resp:
+        safe_url = _validate_http_url(metrics_url)
+        with urllib.request.urlopen(safe_url, timeout=2.0) as resp:  # nosec B310
             text = resp.read().decode()
     except Exception as exc:  # noqa: BLE001
         return None, str(exc)
@@ -100,18 +108,20 @@ def _stats_from_metrics_url(
 
 
 def _get_json(url: str, *, timeout: float) -> dict[str, Any]:
-    with urllib.request.urlopen(url, timeout=timeout) as resp:
+    safe_url = _validate_http_url(url)
+    with urllib.request.urlopen(safe_url, timeout=timeout) as resp:  # nosec B310
         return json.loads(resp.read().decode())
 
 
 def _post_json(url: str, payload: dict[str, Any], *, timeout: float) -> dict[str, Any]:
+    safe_url = _validate_http_url(url)
     request = urllib.request.Request(
-        url,
+        safe_url,
         data=json.dumps(payload).encode(),
         headers={"content-type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=timeout) as resp:
+    with urllib.request.urlopen(request, timeout=timeout) as resp:  # nosec B310
         return json.loads(resp.read().decode())
 
 
@@ -122,11 +132,12 @@ def _hf_json(
     timeout: float = 10.0,
 ) -> dict[str, Any] | list[dict[str, Any]]:
     """Fetch JSON from the Hugging Face API with an optional token."""
-
+    if not path.startswith("/"):
+        raise ValueError("Hugging Face API path must start with '/'")
     request = urllib.request.Request(f"https://huggingface.co{path}")
     if token:
         request.add_header("authorization", f"Bearer {token}")
-    with urllib.request.urlopen(request, timeout=timeout) as resp:
+    with urllib.request.urlopen(request, timeout=timeout) as resp:  # nosec B310
         return json.loads(resp.read().decode())
 
 
