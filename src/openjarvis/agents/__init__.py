@@ -85,7 +85,7 @@ except ImportError:
     pass
 
 # Experimental hybrid local+cloud paradigm agents (Minions, Conductor, Archon,
-# Advisors, SkillOrchestra, ToolOrchestra) are archived on the `Arquivo` branch.
+# Advisors, SkillOrchestra, ToolOrchestra) are archived on the `arquivo` branch.
 
 # Registry alias: "react" -> NativeReActAgent (for backward compat)
 try:

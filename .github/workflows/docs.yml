@@ -2,13 +2,13 @@ name: Deploy Documentation
 
 on:
   push:
-    branches: [Arquivo]
+    branches: [arquivo]
     paths:
       - "docs/**"
       - "mkdocs.yml"
       - "src/openjarvis/**"
   pull_request:
-    branches: [Arquivo]
+    branches: [arquivo]
     paths:
       - "docs/**"
       - "mkdocs.yml"

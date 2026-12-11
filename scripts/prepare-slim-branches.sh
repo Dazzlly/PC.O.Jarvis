@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# OpenJarvis — Slim Branch Split Script (main / Arquivo / Repo-Page)
+# OpenJarvis — Slim Branch Split Script (main / arquivo / repo-page)
 # ==============================================================================
 # Prepares the 3-branch Git strategy so `main` stays safely below Google AI
 # Studio's 1,000-file import limit without losing documentation, academic
 # benchmarks, examples, or the GitHub Pages portal:
 #
-#   1. `Arquivo`   — Snapshot preserving full docs/, mkdocs.yml, examples/,
+#   1. `arquivo`   — Snapshot preserving full docs/, mkdocs.yml, examples/,
 #                    academic evals datasets/scorers, hybrid agents, and their
 #                    tests before slimming `main`.
-#   2. `Repo-Page` — Dedicated branch for GitHub Pages Portal deployment
+#   2. `repo-page` — Dedicated branch for GitHub Pages Portal deployment
 #                    (.github/workflows/pages.yml).
 #   3. `main`      — Slim production codebase (Python + Rust + Tauri Desktop +
 #                    consolidated CLI helpers & frontend tests).
@@ -41,7 +41,7 @@ if [[ "${DRY_RUN}" == "false" ]] && [[ -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 
-# Paths archived exclusively on branch `Arquivo` (Level 1)
+# Paths archived exclusively on branch `arquivo` (Level 1)
 ARCHIVE_PATHS=(
   "docs"
   "mkdocs.yml"
@@ -105,15 +105,15 @@ SUPERSEDED_CLI_FILES=(
 if [[ "${DRY_RUN}" == "true" ]]; then
   echo ""
   echo "[DRY-RUN] Preview das ações:"
-  echo "  1) Criar/atualizar branch 'Arquivo' a partir de ${CURRENT_BRANCH} (preserva tudo)."
-  echo "  2) Criar/atualizar branch 'Repo-Page' a partir de ${CURRENT_BRANCH} (GitHub Pages)."
+  echo "  1) Criar/atualizar branch 'arquivo' a partir de ${CURRENT_BRANCH} (preserva tudo)."
+  echo "  2) Criar/atualizar branch 'repo-page' a partir de ${CURRENT_BRANCH} (GitHub Pages)."
   echo "  3) Copiar docs/assets/OpenJarvis_Architecture.png -> assets/OpenJarvis_Architecture.png (se necessário)."
   REMOVABLE=0
   for p in "${ARCHIVE_PATHS[@]}"; do
     if [[ -e "${p}" ]]; then
       CNT="$(git ls-files "${p}" | wc -l | tr -d ' ')"
       REMOVABLE=$((REMOVABLE + CNT))
-      echo "     - Removeria de main (arquivado em Arquivo): ${p} (${CNT} arquivo(s))"
+      echo "     - Removeria de main (arquivado em arquivo): ${p} (${CNT} arquivo(s))"
     fi
   done
   ESTIMATED=$((BEFORE_COUNT - REMOVABLE))
@@ -122,9 +122,9 @@ if [[ "${DRY_RUN}" == "true" ]]; then
   exit 0
 fi
 
-# 1. Preserve complete tree on branch `Arquivo`
-echo "==> Criando/atualizando branch 'Arquivo' com o histórico completo..."
-git branch -f Arquivo HEAD
+# 1. Preserve complete tree on branch `arquivo`
+echo "==> Criando/atualizando branch 'arquivo' com o histórico completo..."
+git branch -f arquivo HEAD
 
 # 2. Preserve portal diagram in assets/ before removing docs/
 if [[ -f "docs/assets/OpenJarvis_Architecture.png" && ! -f "assets/OpenJarvis_Architecture.png" ]]; then
@@ -132,9 +132,9 @@ if [[ -f "docs/assets/OpenJarvis_Architecture.png" && ! -f "assets/OpenJarvis_Ar
   git add "assets/OpenJarvis_Architecture.png"
 fi
 
-# 3. Create/update dedicated GitHub Pages branch `Repo-Page`
-echo "==> Criando/atualizando branch 'Repo-Page' para o GitHub Pages..."
-git branch -f Repo-Page HEAD
+# 3. Create/update dedicated GitHub Pages branch `repo-page`
+echo "==> Criando/atualizando branch 'repo-page' para o GitHub Pages..."
+git branch -f repo-page HEAD
 
 # 4. Remove Level 1 archived paths from current branch (`main`)
 echo "==> Removendo pastas arquivadas (Nível 1) do branch ${CURRENT_BRANCH}..."
@@ -177,10 +177,12 @@ echo ""
 echo "Próximos passos sugeridos:"
 echo "  1) Revisar e commitar em ${CURRENT_BRANCH}:"
 echo "       git status"
-echo "       git commit -m \"chore: archive docs/examples/academic evals to Arquivo and slim main\""
+echo "       git commit -m \"chore: archive docs/examples/academic evals to arquivo and slim main\""
 echo "  2) Publicar os 3 branches no GitHub:"
-echo "       git push -u origin Arquivo"
-echo "       git push -u origin Repo-Page"
+echo "       git push -u origin arquivo"
+echo "       git push -u origin repo-page"
 echo "       git push origin ${CURRENT_BRANCH}"
-echo "  3) No GitHub (Settings -> Pages): mantenha Source = GitHub Actions"
-echo "     (o workflow pages.yml publica automaticamente a partir de Repo-Page)."
+echo "  3) No GitHub:"
+echo "       - Settings -> Pages: Source = GitHub Actions"
+echo "       - Settings -> Environments -> github-pages: autorizar branch 'repo-page'"
+echo "         (o workflow pages.yml publica automaticamente a partir de repo-page)."

@@ -2,7 +2,7 @@ name: Deploy GitHub Pages Portal
 
 on:
   push:
-    branches: [Repo-Page]
+    branches: [repo-page]
     paths:
       - 'index.html'
       - 'package.json'

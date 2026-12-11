@@ -59,14 +59,15 @@ atualizado a cada nova versão.
   1. `main`: código enxuto de produção (Python + Rust + Tauri Desktop +
      instaladores), sempre abaixo de 1.000 arquivos para sync integral com o
      Google AI Studio.
-  2. `Arquivo`: preserva integralmente documentação MkDocs (`docs/`,
+  2. `arquivo`: preserva integralmente documentação MkDocs (`docs/`,
      `mkdocs.yml`), `examples/`, agentes experimentais (`agents/hybrid/`) e
      benchmarks acadêmicos (`evals/datasets`, `evals/scorers`, `tests/evals/`).
-     Workflow `.github/workflows/docs.yml` dispara apenas no branch `Arquivo`
+     Workflow `.github/workflows/docs.yml` dispara apenas no branch `arquivo`
      ou `workflow_dispatch`.
-  3. `Repo-Page`: branch dedicado à publicação do Portal no GitHub Pages via
-     `.github/workflows/pages.yml` (dispara em push no branch `Repo-Page` ou
-     `workflow_dispatch`), eliminando qualquer conflito com `docs.yml`.
+  3. `repo-page`: branch dedicado à publicação do Portal no GitHub Pages via
+     `.github/workflows/pages.yml` (dispara em push no branch `repo-page` ou
+     `workflow_dispatch`; lembrar de autorizar `repo-page` em Settings ->
+     Environments -> `github-pages`), eliminando qualquer conflito com `docs.yml`.
 
 ================================================================================
 2. ARQUITETURA E MAPA DE COMPONENTES
@@ -108,15 +109,15 @@ atualizado a cada nova versão.
    - Arquivos consolidados em `src/site/`: `App.tsx`, `data.ts`, `portalLogic.ts`,
      `portalLogic.test.ts`, `main.tsx`, `index.css`.
    - Diagrama de arquitetura copiado para `assets/OpenJarvis_Architecture.png`
-     para independência total da pasta `docs/` (arquivada em `Arquivo`).
+     para independência total da pasta `docs/` (arquivada em `arquivo`).
    - Empacotamento reproduzível via `scripts/build-installers.sh` + `packaging/`
      gerando artefatos em `public/downloads/`, `manifest.json` e `SHA256SUMS.txt`.
 
-5) Documentação & Legado (Branch `Arquivo`)
+5) Documentação & Legado (Branch `arquivo`)
    - `docs/`, `mkdocs.yml`, `examples/`, `src/openjarvis/agents/hybrid/` e
-     benchmarks acadêmicos de `src/openjarvis/evals/` vivem no branch `Arquivo`.
-   - `.github/workflows/docs.yml` atua exclusivamente em `Arquivo` e
-     `.github/workflows/pages.yml` atua em `Repo-Page`, garantindo zero conflito
+     benchmarks acadêmicos de `src/openjarvis/evals/` vivem no branch `arquivo`.
+   - `.github/workflows/docs.yml` atua exclusivamente em `arquivo` e
+     `.github/workflows/pages.yml` atua em `repo-page`, garantindo zero conflito
      de deploy no ambiente `github-pages`.
 
 ================================================================================
