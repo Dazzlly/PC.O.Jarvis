@@ -6,9 +6,11 @@
   <p>
     <a href="https://arxiv.org/abs/2605.17172"><img src="https://img.shields.io/badge/arXiv-2605.17172-b31b1b.svg" alt="arXiv"></a>
     <a href="https://openjarvis.stanford.edu/"><img src="https://img.shields.io/badge/project-OpenJarvis-blue" alt="Project"></a>
-    <a href="https://open-jarvis.github.io/OpenJarvis/"><img src="https://img.shields.io/badge/docs-mkdocs-blue" alt="Docs"></a>
-    <img src="https://img.shields.io/badge/python-%3E%3D3.11-blue" alt="Python">
-    <img src="https://img.shields.io/badge/license-Apache%202.0-green" alt="License">
+    <a href="https://open-jarvis.github.io/OpenJarvis/"><img src="https://img.shields.io/badge/docs-GitHub%20Pages-0891b2" alt="GitHub Pages"></a>
+    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v1.0.3-0f172a" alt="Version"></a>
+    <img src="https://img.shields.io/badge/python-3.11%E2%80%933.13-blue" alt="Python">
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-green" alt="License"></a>
+    <a href="SECURITY.md"><img src="https://img.shields.io/badge/security-policy-16a34a" alt="Security Policy"></a>
     <a href="https://discord.gg/CMVBmDQ5Fj"><img src="https://img.shields.io/badge/discord-join-7289da?logo=discord&logoColor=white" alt="Discord"></a>
     <a href="https://x.com/OpenJarvisAI"><img src="https://img.shields.io/badge/X-@OpenJarvisAI-black?logo=x&logoColor=white" alt="X / Twitter"></a>
   </p>
@@ -42,11 +44,25 @@ OpenJarvis is that stack. It is a framework for local-first personal AI, built a
 
 Pick your platform and run one command. Each installer handles [uv](https://docs.astral.sh/uv/), the Python venv, Ollama, and a starter model — about 3 minutes on broadband.
 
-| Platform | One-liner |
-|---|---|
-| **macOS · Linux · WSL2** | `curl -fsSL https://open-jarvis.github.io/OpenJarvis/install.sh \| bash` |
-| **Native Windows** | `irm https://open-jarvis.github.io/OpenJarvis/install.ps1 \| iex` |
-| **Desktop GUI** | Download `.exe` / `.dmg` / `.deb` / `.rpm` / `.AppImage` from the [latest release](https://github.com/open-jarvis/OpenJarvis/releases/latest) |
+| Platform | Package / One-liner | Format |
+|---|---|---|
+| **Linux (Debian / Ubuntu)** | `sudo dpkg -i openjarvis_1.0.3_amd64.deb` or `curl -fsSL https://open-jarvis.github.io/OpenJarvis/install.sh \| bash` | `.deb`, `.rpm`, `.AppImage`, `.tar.gz`, `.run` |
+| **macOS (Apple Silicon & Intel)** | Download `OpenJarvis_universal.dmg` / `openjarvis-1.0.3-macos-universal.tar.gz` or run `install.sh` | `.dmg`, `.app` bundle, `.sh` |
+| **Windows (x64 & ARM64)** | Download `OpenJarvis_x64-setup.exe` / `openjarvis-1.0.3-windows-x64.zip` or `irm https://open-jarvis.github.io/OpenJarvis/install.ps1 \| iex` | `.exe` (NSIS), `.msi` (WiX), `.zip`, `.ps1` |
+
+Verify downloaded release archives against `SHA256SUMS.txt` before installing:
+
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+To build reproducible local platform packages (`.deb`, `.tar.gz`, `.run`, Windows `.zip`, macOS `.tar.gz`) from source:
+
+```bash
+./scripts/build-installers.sh
+```
+
+Signed native Tauri desktop binaries (`.exe`, `.dmg`, `.deb`, `.rpm`, `.AppImage`) are compiled automatically on native Windows, macOS, and Ubuntu runners via `.github/workflows/desktop.yml`.
 
 Then `jarvis` to start. The Rust extension and larger models continue downloading in the background; `jarvis doctor` shows status.
 
@@ -181,6 +197,14 @@ OpenJarvis is part of [Intelligence Per Watt](https://www.intelligence-per-watt.
 }
 ```
 
-## License
+## Security
 
-[Apache 2.0](LICENSE)
+OpenJarvis runs locally by default, stores desktop cloud API keys in your native OS keychain, enforces `Sec-WebSocket-Protocol` authentication instead of URL tokens, validates outbound SSRF boundaries, and gates every PR with Bandit, OSV, Cargo Deny, Semgrep, and `npm audit`.
+
+- Read our full **[Security Policy](SECURITY.md)** for supported versions, private vulnerability disclosure, response SLAs, and security architecture.
+- See **[CHANGELOG.md](CHANGELOG.md)** for the complete version and modification history.
+
+## License & Attribution
+
+OpenJarvis is licensed under the **[Apache License 2.0](LICENSE)**. See **[NOTICE](NOTICE)** for copyright and attribution notices. All subprojects — including the Python runtime (`pyproject.toml`), Rust workspace (`rust/`), and Tauri desktop shell (`frontend/src-tauri/Cargo.toml`) — are aligned under `Apache-2.0`.
+

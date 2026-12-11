@@ -10,7 +10,85 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-**Apple Foundation Models (AFM 3)** — a new in-process `afm` engine drives
+- _No unreleased changes yet._
+
+## [1.0.3] - 2026-12-10
+
+A security, packaging, documentation, and reliability release that hardens
+client-side URL/markdown rendering, fixes Windows 11 24H2+ RAM detection in
+the desktop shell, aligns licensing and versioning across all subprojects,
+ships an interactive GitHub Pages portal, and adds reproducible cross-platform
+installer packaging (`.deb`, `.tar.gz`, `.run`, Windows `.zip`/NSIS/WiX, and
+macOS `.app`/`.tar.gz`).
+
+### Security
+
+- **Desktop overlay markdown XSS fixed** (`frontend/src-tauri/src/overlay.html`,
+  `desktop/src-tauri/src/overlay.html`). Markdown links now restrict URL schemes
+  strictly to `http://`, `https://`, and `mailto:`, blocking `javascript:` and
+  `data:` payloads, and enforce `rel="noopener noreferrer"`.
+- **Research citation link scheme validation** (`frontend/src/lib/rehype-citations.ts`).
+  Added `isSafeCitationUrl()` so external research citations only render clickable
+  links for validated `http:` / `https:` URLs.
+- **API path segment encoding** (`frontend/src/lib/api.ts`). Dynamic identifiers
+  (`agentId`, `bindingId`, `traceId`, `toolName`, `actionId`) are now consistently
+  encoded via `encodeURIComponent()`, preventing client-side path traversal or
+  route confusion.
+- **OAuth popup path validation** (`frontend/src/lib/connectors-api.ts`). Added
+  `resolveSafeOAuthPath()` to reject protocol-relative (`//`), backslash, or
+  control-character paths and added `noopener,noreferrer` popup flags.
+- **Eliminated `eval()` in Python config resolution** (`src/openjarvis/core/config.py`).
+  Replaced `eval(fld_type, vars(_cfg_mod))` with stdlib `typing.get_type_hints()`.
+- **Safer shell version-bump script** (`scripts/bump-desktop-version.sh`). Passed
+  file paths and version numbers via environment variables instead of interpolating
+  into inline Node.js code strings.
+- **Root Security Policy** (`SECURITY.md`). Added GitHub-standard vulnerability
+  disclosure policy, supported version matrix, SLA commitments, and architecture
+  safeguard overview.
+
+### Fixed
+
+- **Windows 11 24H2+ RAM detection in Tauri desktop** (`frontend/src-tauri/src/lib.rs`).
+  Added a PowerShell CIM (`Get-CimInstance Win32_OperatingSystem`) probe ahead of
+  the removed `wmic` command so modern Windows 11 hosts no longer silently fall
+  back to 8 GB when selecting starter models.
+- **License and version consistency across packages.** Corrected
+  `frontend/src-tauri/Cargo.toml` license from `MIT` to `Apache-2.0`, added root
+  `NOTICE`, updated `LICENSE` copyright range (`2025-2026`), and aligned desktop
+  versions (`frontend/package.json`, `frontend/src-tauri/tauri.conf.json`,
+  `frontend/src-tauri/Cargo.toml`, `mkdocs.yml`) to `1.0.3`.
+- **Deprecated `pynvml` extra dependency** (`pyproject.toml`). Replaced lingering
+  `pynvml>=12.0` entries in `gpu-metrics` and `energy-all` extras with
+  `nvidia-ml-py>=12.560.30` to prevent `FutureWarning` regressions.
+- **Storage quota crash resilience** (`frontend/src/lib/store.ts`). Wrapped
+  `saveConversations()` and `saveSettings()` `localStorage.setItem` calls in
+  `try/catch` to avoid uncaught `QuotaExceededError` failures.
+- **Authenticated health-check fallback** (`frontend/src/lib/api.ts`). `checkHealth()`
+  now uses `apiFetch('/v1/connectors')` so `OPENJARVIS_API_KEY`-protected servers
+  do not false-negative 401 when `/health` fails.
+- **Overlay placeholder guards & leaderboard empty state.** Aligned overlay
+  placeholder checks (`__SAVED_MESSAGES__` / `__CLOUD_MODELS__`) with Rust
+  injection tokens and handled empty post-outlier states in
+  `docs/javascripts/leaderboard.js`.
+- **Documentation accuracy** (`docs/downloads.md`, `docs/getting-started/installation.md`,
+  `mkdocs.yml`). Corrected build path (`OpenJarvis/desktop` → `OpenJarvis/frontend`),
+  updated Python (`3.11–3.13`) and Node.js (`22+`) minimums, and added missing
+  `Downloads`, `Skills`, and `Security` entries to `mkdocs.yml`.
+
+### Added
+
+- **Interactive GitHub Pages Portal & Deployment Workflow** (`index.html`,
+  `src/site/`, `.github/workflows/pages.yml`). Static showcase portal featuring
+  the five-primitive architecture explorer, agent matrix, cross-platform
+  download center with SHA-256 verification, security audit tracker, roadmap,
+  and searchable changelog.
+- **Cross-Platform Installer Packaging Suite** (`scripts/build-installers.sh`,
+  `packaging/linux/openjarvis.spec`, `packaging/windows/openjarvis.nsi`,
+  `packaging/windows/openjarvis.wxs`, `dist/installers/`). Reproducible packaging
+  producing verified Linux `.deb`, `.tar.gz`, and self-extracting `.run`
+  installers, Windows `.zip` setup bundle (+ NSIS/WiX manifests), macOS `.app`
+  universal `.tar.gz` bundle, and `SHA256SUMS.txt`.
+- **Apple Foundation Models (AFM 3)** — a new in-process `afm` engine drives
 Apple's `apple-fm-sdk` directly, with no HTTP hop and no second process whose
 CPU draw would land inside the same energy measurement window. Install with
 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer uv sync --extra afm`

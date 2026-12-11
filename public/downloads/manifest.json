@@ -1,0 +1,55 @@
+{
+  "version": "1.0.3",
+  "artifacts": [
+    {
+      "id": "linux-deb",
+      "label": "Linux (Debian / Ubuntu)",
+      "filename": "openjarvis_1.0.3_amd64.deb",
+      "format": ".deb",
+      "arch": "x86_64",
+      "sizeBytes": 147220,
+      "sha256": "35d9d55102bec541c682e4bce26810e551d31897863a50292c7f5c00b1977929",
+      "downloadUrl": "/downloads/openjarvis_1.0.3_amd64.deb"
+    },
+    {
+      "id": "linux-run",
+      "label": "Linux Self-Extracting Installer",
+      "filename": "openjarvis-1.0.3-linux-x86_64.run",
+      "format": ".run",
+      "arch": "x86_64",
+      "sizeBytes": 206226,
+      "sha256": "f2716be2a46c5ad82160363cca355232b850d9b1454d6390c51761fed633448c",
+      "downloadUrl": "/downloads/openjarvis-1.0.3-linux-x86_64.run"
+    },
+    {
+      "id": "linux-tar",
+      "label": "Linux Portable Archive",
+      "filename": "openjarvis-1.0.3-linux-x86_64.tar.gz",
+      "format": ".tar.gz",
+      "arch": "x86_64",
+      "sizeBytes": 151866,
+      "sha256": "fdae46d4ed2824e58a71817831b361cfea12674a41cbc62da38a02de0e00e7cf",
+      "downloadUrl": "/downloads/openjarvis-1.0.3-linux-x86_64.tar.gz"
+    },
+    {
+      "id": "windows-zip",
+      "label": "Windows Setup Bundle (CMD + PowerShell + NSIS/WiX)",
+      "filename": "openjarvis-1.0.3-windows-x64.zip",
+      "format": ".zip",
+      "arch": "x64 / ARM64",
+      "sizeBytes": 36645,
+      "sha256": "4f01aabc716c3ac7197b5bae35cb6d2ec3c7a118c8662e613e291e062edd335d",
+      "downloadUrl": "/downloads/openjarvis-1.0.3-windows-x64.zip"
+    },
+    {
+      "id": "macos-tar",
+      "label": "macOS Universal App Bundle (.app + LaunchAgent)",
+      "filename": "openjarvis-1.0.3-macos-universal.tar.gz",
+      "format": ".tar.gz",
+      "arch": "Universal (arm64 + x86_64)",
+      "sizeBytes": 2584109,
+      "sha256": "9441b3300687fd338501c2bc8122c6418ef7452c04795ca8cdfb88ea189955bd",
+      "downloadUrl": "/downloads/openjarvis-1.0.3-macos-universal.tar.gz"
+    }
+  ]
+}

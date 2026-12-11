@@ -88,7 +88,11 @@ function loadConversations(): ConversationStore {
 }
 
 function saveConversations(store: ConversationStore): void {
-  localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(store));
+  try {
+    localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(store));
+  } catch {
+    // Ignore QuotaExceededError / private-browsing storage restrictions so UI stays responsive.
+  }
 }
 
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -137,7 +141,11 @@ function loadSettings(): Settings {
 }
 
 function saveSettings(settings: Settings): void {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore QuotaExceededError / private-browsing storage restrictions.
+  }
 }
 
 // ── Store ─────────────────────────────────────────────────────────────

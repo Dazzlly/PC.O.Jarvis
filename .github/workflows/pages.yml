@@ -1,0 +1,66 @@
+name: Deploy GitHub Pages Portal
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'package.json'
+      - 'vite.config.ts'
+      - 'src/site/**'
+      - 'public/**'
+      - 'scripts/build-installers.sh'
+      - 'CHANGELOG.md'
+      - 'SECURITY.md'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: 'pages-portal'
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Install portal dependencies
+        run: npm install
+
+      - name: Build cross-platform installer bundles
+        run: bash scripts/build-installers.sh
+
+      - name: Run unit & security verification tests
+        run: npm test
+
+      - name: Build GitHub Pages static bundle
+        env:
+          VITE_BASE_PATH: /OpenJarvis/
+        run: npm run build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: dist/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

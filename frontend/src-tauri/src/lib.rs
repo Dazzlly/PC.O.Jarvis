@@ -63,7 +63,25 @@ fn total_ram_gb() -> f64 {
     #[cfg(target_os = "windows")]
     {
         use std::process::Command;
-        // wmic returns TotalVisibleMemorySize in KB
+        // Prefer PowerShell CIM (works on Windows 11 24H2+ where wmic was removed).
+        if let Ok(output) = Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                "(Get-CimInstance Win32_OperatingSystem).TotalVisibleMemorySize",
+            ])
+            .output()
+        {
+            if let Ok(s) = String::from_utf8(output.stdout) {
+                if let Ok(kb) = s.trim().parse::<u64>() {
+                    if kb > 0 {
+                        return kb as f64 / (1024.0 * 1024.0);
+                    }
+                }
+            }
+        }
+        // Fallback to legacy wmic on older Windows installations.
         if let Ok(output) = Command::new("wmic")
             .args(["OS", "get", "TotalVisibleMemorySize", "/value"])
             .output()

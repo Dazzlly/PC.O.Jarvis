@@ -169,7 +169,7 @@ function genId(){return Date.now().toString(36)+Math.random().toString(36).slice
 // Restore previous conversation
 try{
   const raw=document.getElementById('saved-data').textContent.trim();
-  if(raw&&raw!=='__SAVED_PLACEHOLDER__'){
+  if(raw&&raw!=='__SAVED_MESSAGES__'&&raw!=='__SAVED_PLACEHOLDER__'){
     const saved=JSON.parse(raw);
     if(saved.id){convId=saved.id;convTitle=saved.title||convTitle;convCreated=saved.createdAt||convCreated;messages=saved.messages||[]}
     else if(Array.isArray(saved)){messages=saved}
@@ -183,7 +183,7 @@ const modelSelect=document.getElementById('model-select');
 let cloudModels=[];
 try{
   const cd=document.getElementById('cloud-data').textContent.trim();
-  if(cd&&cd!=='__CLOUD_PLACEHOLDER__') cloudModels=JSON.parse(cd);
+  if(cd&&cd!=='__CLOUD_MODELS__'&&cd!=='__CLOUD_PLACEHOLDER__') cloudModels=JSON.parse(cd);
 }catch{}
 
 fetch('/v1/models').then(r=>r.json()).then(d=>{
@@ -268,8 +268,13 @@ function md(src){
          .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g,'$1<em>$2</em>')
          .replace(/(^|[^_\w])_([^_\n]+)_(?!_)/g,'$1<em>$2</em>')
          .replace(/~~([^~\n]+)~~/g,'<del>$1</del>');
-  // 6. Links — url is escaped above, so quotes are safe.
-  src=src.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  // 6. Links — restrict schemes strictly to http(s) and mailto to prevent javascript:/data: XSS.
+  src=src.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g,(_,label,href)=>{
+    if(/^(?:https?:\/\/|mailto:)/i.test(href)){
+      return '<a href="'+href+'" target="_blank" rel="noopener noreferrer">'+label+'</a>';
+    }
+    return label;
+  });
   // 7. Unordered + ordered lists.
   src=src.replace(/(?:^[-*]\s+.+(?:\n|$))+/gm,block=>{
     const items=block.trim().split('\n')

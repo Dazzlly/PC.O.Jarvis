@@ -1901,10 +1901,12 @@ def validate_config_key(dotted_key: str) -> type:
         # Resolve the type — unwrap Optional, etc.
         fld_type = fld.type
         if isinstance(fld_type, str):
-            # Evaluate forward references in the config module namespace
+            # Resolve forward references via stdlib typing.get_type_hints instead of eval()
+            import typing as _typing
             import openjarvis.core.config as _cfg_mod
 
-            fld_type = eval(fld_type, vars(_cfg_mod))  # noqa: S307
+            hints = _typing.get_type_hints(current_cls, globalns=vars(_cfg_mod))
+            fld_type = hints[fld.name]
 
         if i == len(parts) - 1:
             if contains_dataclass(fld_type):

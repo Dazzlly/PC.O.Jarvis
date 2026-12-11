@@ -71,7 +71,7 @@ The backend (Ollama, Python API server, inference) runs separately on your machi
 
 ```bash
 git clone https://github.com/open-jarvis/OpenJarvis.git
-cd OpenJarvis/desktop
+cd OpenJarvis/frontend
 npm install
 npm run tauri build
 ```
@@ -95,7 +95,7 @@ cd OpenJarvis
 
 The script handles everything:
 
-1. Checks for Python 3.10–3.13 and Node.js 18+
+1. Checks for Python 3.11–3.13 and Node.js 22+
 2. Installs Ollama if not present and pulls a starter model
 3. Installs Python and frontend dependencies
 4. Starts the backend API server and frontend dev server
@@ -164,7 +164,7 @@ uv sync
 
 ```bash
 jarvis --version
-# jarvis, version 0.1.0
+# jarvis, version 1.0.3
 ```
 
 ### First commands

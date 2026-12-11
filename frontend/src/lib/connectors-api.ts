@@ -42,9 +42,22 @@ export async function connectSource(id: string, req: ConnectRequest): Promise<Co
 /** Open the server-side OAuth consent flow in a popup and resolve once the
  *  connector reports connected (or reject on timeout). Reused for any OAuth
  *  connector whose /connect returned `oauth_required` (issue #512). */
-export function startServerOAuth(id: string, oauthStartPath?: string): Promise<void> {
+export function resolveSafeOAuthPath(id: string, oauthStartPath?: string): string {
   const path = oauthStartPath || `/v1/connectors/${encodeURIComponent(id)}/oauth/start`;
-  window.open(`${getBase()}${path}`, '_blank', 'width=600,height=700');
+  if (
+    !path.startsWith('/')
+    || path.startsWith('//')
+    || path.includes('\\')
+    || /[\u0000-\u001f\u007f]/.test(path)
+  ) {
+    throw new Error('Invalid OAuth start path');
+  }
+  return path;
+}
+
+export function startServerOAuth(id: string, oauthStartPath?: string): Promise<void> {
+  const path = resolveSafeOAuthPath(id, oauthStartPath);
+  window.open(`${getBase()}${path}`, '_blank', 'width=600,height=700,noopener,noreferrer');
   return new Promise((resolve, reject) => {
     const interval = setInterval(async () => {
       try {

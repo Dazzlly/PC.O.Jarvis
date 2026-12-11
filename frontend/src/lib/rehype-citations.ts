@@ -44,6 +44,16 @@ function buildTooltip(src: ResearchSource): string {
   return parts.join('\n');
 }
 
+export function isSafeCitationUrl(url: string | undefined): boolean {
+  if (!url || typeof url !== 'string') return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 function buildPill(n: number, src: ResearchSource): HastNode {
   return {
     type: 'element',
@@ -102,7 +112,7 @@ export function rehypeCitations(options: {
       const refs = parseRefList(m[1]);
       const resolved = refs.map((n) => ({ n, src: sources.get(n) }));
       const allMatched =
-        resolved.length > 0 && resolved.every((r) => r.src && r.src.url);
+        resolved.length > 0 && resolved.every((r) => r.src && isSafeCitationUrl(r.src.url));
 
       if (m.index > lastIndex) {
         pieces.push({ type: 'text', value: text.slice(lastIndex, m.index) });
@@ -149,7 +159,7 @@ export function rehypeCitations(options: {
 
     const n = parseInt(trimmed, 10);
     const src = sources.get(n);
-    if (!src || !src.url) return null;
+    if (!src || !isSafeCitationUrl(src.url)) return null;
 
     return buildPill(n, src);
   }

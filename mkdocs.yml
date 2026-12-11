@@ -134,7 +134,7 @@ extra_javascript:
 
 extra:
   version:
-    default: v1.0.0
+    default: v1.0.3
   algolia:
     app_id: ""       # Fill after DocSearch approval
     api_key: ""      # Search-only key
@@ -145,9 +145,14 @@ extra:
 
 nav:
   - Home: index.md
+  - Downloads: downloads.md
   - Getting Started:
+      - One-Line Install: getting-started/install.md
       - Installation: getting-started/installation.md
       - macOS Guide: getting-started/macos.md
+      - Linux Guide: getting-started/linux.md
+      - Windows Native Guide: getting-started/windows-native.md
+      - Windows WSL2 Guide: getting-started/wsl2.md
       - Quick Start: getting-started/quickstart.md
       - Code Snippets: getting-started/snippets.md
       - Configuration: getting-started/configuration.md
@@ -165,12 +170,14 @@ nav:
       - Scheduled Personal Ops: tutorials/scheduled-ops.md
       - Messaging Hub: tutorials/messaging-hub.md
       - Code Companion: tutorials/code-companion.md
+      - Skills Workflow: tutorials/skills-workflow.md
   - Architecture:
       - Overview: architecture/overview.md
       - Intelligence: architecture/intelligence.md
       - Engine: architecture/engine.md
       - Agents: architecture/agents.md
       - Tools & Memory: architecture/memory.md
+      - Skills: architecture/skills.md
       - Learning: architecture/learning.md
       - Query Flow: architecture/query-flow.md
       - Security: architecture/security.md
@@ -188,6 +195,7 @@ nav:
       - Scheduled Monitor: user-guide/scheduled-monitor.md
       - Simple Chat: user-guide/chat-simple.md
       - Agents: user-guide/agents.md
+      - Skills: user-guide/skills.md
       - Channels & Connectors: user-guide/channels-and-connectors.md
       - Tools: user-guide/tools.md
       - Memory: user-guide/memory.md
@@ -200,8 +208,11 @@ nav:
       - Security: user-guide/security.md
       - Data Boundary Scan: user-guide/data-boundary-scan.md
       - LLM-guided spec search: user-guide/llm-guided-spec-search.md
+      - Desktop Auto-Update: desktop-auto-update.md
   - Leaderboard: leaderboard.md
   - Roadmap: development/roadmap.md
   - Development:
+      - Contributing: development/contributing.md
+      - Release Checklist: development/release-checklist.md
       - Mining: development/mining.md
       - Pearl Model Enablement: development/pearl-model-enablement.md

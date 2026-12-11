@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OpenJarvis WiX v4 MSI Installer Manifest (compile with: wix build packaging/windows/openjarvis.wxs) -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="OpenJarvis"
+    Manufacturer="The OpenJarvis Authors"
+    Version="1.0.3.0"
+    UpgradeCode="6F1E9D44-A87C-4D32-9C7B-8E2D4F9B3A10"
+    Scope="perUser">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of OpenJarvis is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLFOLDER" Name="OpenJarvis">
+        <Component Id="MainFiles" Guid="91A6B204-2C88-4E6D-9B42-1F4D7B0A11C2">
+          <File Source="..\..\deploy\windows\install.ps1" />
+          <File Source="..\..\deploy\windows\jarvis-service.ps1" />
+          <File Source="..\..\LICENSE" />
+          <File Source="..\..\NOTICE" />
+          <File Source="..\..\SECURITY.md" />
+          <File Source="..\..\CHANGELOG.md" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="ProductFeature" Title="OpenJarvis" Level="1">
+      <ComponentRef Id="MainFiles" />
+    </Feature>
+  </Package>
+</Wix>

@@ -338,7 +338,12 @@ export async function checkHealth(): Promise<boolean> {
   const base = getBase().replace(/\/+$/, '');
   if (base && await probe(`${base}/health`)) return true;
   if (await probe('/health')) return true;
-  if (base && await probe(`${base}/v1/connectors`)) return true;
+  try {
+    const res = await apiFetch('/v1/connectors', { cache: 'no-store' });
+    if (res.ok) return true;
+  } catch {
+    // Fall through to relative probe
+  }
   return probe('/v1/connectors');
 }
 
@@ -571,7 +576,7 @@ export async function fetchManagedAgents(): Promise<ManagedAgent[]> {
 }
 
 export async function fetchManagedAgent(agentId: string): Promise<ManagedAgent> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}`);
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}`);
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
   return res.json();
 }
@@ -595,7 +600,7 @@ export async function updateManagedAgent(
   agentId: string,
   body: Partial<{ name: string; agent_type: string; config: Record<string, unknown> }>,
 ): Promise<ManagedAgent> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}`, {
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -605,29 +610,29 @@ export async function updateManagedAgent(
 }
 
 export async function deleteManagedAgent(agentId: string): Promise<void> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}`, { method: 'DELETE' });
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}`, { method: 'DELETE' });
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
 }
 
 export async function pauseManagedAgent(agentId: string): Promise<void> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/pause`, { method: 'POST' });
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/pause`, { method: 'POST' });
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
 }
 
 export async function resumeManagedAgent(agentId: string): Promise<void> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/resume`, { method: 'POST' });
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/resume`, { method: 'POST' });
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
 }
 
 export async function fetchAgentTasks(agentId: string): Promise<AgentTask[]> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/tasks`);
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/tasks`);
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
   const data = await res.json();
   return data.tasks || [];
 }
 
 export async function createAgentTask(agentId: string, description: string): Promise<AgentTask> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/tasks`, {
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/tasks`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ description }),
@@ -637,7 +642,7 @@ export async function createAgentTask(agentId: string, description: string): Pro
 }
 
 export async function fetchAgentChannels(agentId: string): Promise<ChannelBinding[]> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/channels`);
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/channels`);
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
   const data = await res.json();
   return data.bindings || [];
@@ -648,7 +653,7 @@ export async function bindAgentChannel(
   channelType: string,
   config?: Record<string, unknown>,
 ): Promise<ChannelBinding> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/channels`, {
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/channels`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -665,9 +670,10 @@ export async function unbindAgentChannel(
   agentId: string,
   bindingId: string,
 ): Promise<void> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/channels/${bindingId}`, {
-    method: 'DELETE',
-  });
+  const res = await apiFetch(
+    `/v1/managed-agents/${encodeURIComponent(agentId)}/channels/${encodeURIComponent(bindingId)}`,
+    { method: 'DELETE' },
+  );
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
 }
 
@@ -747,7 +753,7 @@ export async function fetchTemplates(): Promise<AgentTemplate[]> {
 }
 
 export async function runManagedAgent(agentId: string): Promise<void> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/run`, {
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/run`, {
     method: 'POST',
     headers: timeZoneHeaders(),
   });
@@ -758,7 +764,7 @@ export async function runManagedAgent(agentId: string): Promise<void> {
 }
 
 export async function recoverManagedAgent(agentId: string): Promise<{ recovered: boolean; checkpoint: unknown }> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/recover`, { method: 'POST' });
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/recover`, { method: 'POST' });
   if (!res.ok) {
     const body = await res.json().catch(() => ({ detail: res.statusText }));
     throw new Error(body.detail || `Failed: ${res.status}`);
@@ -773,7 +779,7 @@ export async function fetchAgentState(agentId: string): Promise<{
   messages: AgentMessage[];
   checkpoint: unknown;
 }> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/state`);
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/state`);
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
   return res.json();
 }
@@ -802,7 +808,7 @@ export async function sendAgentMessage(
     onDone?: (fullContent: string, usage?: Record<string, number>, telemetry?: Record<string, unknown>) => void;
   },
 ): Promise<AgentMessage> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/messages`, {
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...timeZoneHeaders() },
     body: JSON.stringify({ content, mode, stream: true }),
@@ -917,7 +923,7 @@ export async function sendAgentMessage(
  * the `/v1/agents/events` WebSocket and the resulting trace.
  */
 export async function askAgent(agentId: string, content: string): Promise<AgentMessage> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/messages`, {
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...timeZoneHeaders() },
     body: JSON.stringify({ content, mode: 'immediate', stream: false }),
@@ -927,7 +933,7 @@ export async function askAgent(agentId: string, content: string): Promise<AgentM
 }
 
 export async function fetchAgentMessages(agentId: string): Promise<AgentMessage[]> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/messages`);
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/messages`);
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
   const data = await res.json();
   return data.messages || [];
@@ -984,7 +990,7 @@ export async function saveToolCredentials(
   toolName: string,
   credentials: Record<string, string>,
 ): Promise<void> {
-  const res = await apiFetch(`/v1/tools/${toolName}/credentials`, {
+  const res = await apiFetch(`/v1/tools/${encodeURIComponent(toolName)}/credentials`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(credentials),
@@ -995,7 +1001,7 @@ export async function saveToolCredentials(
 export async function fetchToolCredentialStatus(
   toolName: string,
 ): Promise<Record<string, boolean>> {
-  const res = await apiFetch(`/v1/tools/${toolName}/credentials/status`);
+  const res = await apiFetch(`/v1/tools/${encodeURIComponent(toolName)}/credentials/status`);
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
   return await res.json();
 }
@@ -1027,26 +1033,26 @@ export interface AgentTraceDetail {
 }
 
 export async function fetchLearningLog(agentId: string): Promise<LearningLogEntry[]> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/learning`);
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/learning`);
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
   const data = await res.json();
   return data.learning_log || [];
 }
 
 export async function triggerLearning(agentId: string): Promise<void> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/learning/run`, { method: 'POST' });
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/learning/run`, { method: 'POST' });
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
 }
 
 export async function fetchAgentTraces(agentId: string, limit = 20): Promise<AgentTrace[]> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/traces?limit=${limit}`);
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/traces?limit=${encodeURIComponent(String(limit))}`);
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
   const data = await res.json();
   return data.traces || [];
 }
 
 export async function fetchAgentTrace(agentId: string, traceId: string): Promise<AgentTraceDetail> {
-  const res = await apiFetch(`/v1/managed-agents/${agentId}/traces/${traceId}`);
+  const res = await apiFetch(`/v1/managed-agents/${encodeURIComponent(agentId)}/traces/${encodeURIComponent(traceId)}`);
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
   return res.json();
 }
@@ -1206,12 +1212,12 @@ export async function fetchPendingApprovals(): Promise<PendingApproval[]> {
 }
 
 export async function approveAction(actionId: string): Promise<void> {
-  const res = await apiFetch(`/v1/approvals/${actionId}/approve`, { method: 'POST' });
+  const res = await apiFetch(`/v1/approvals/${encodeURIComponent(actionId)}/approve`, { method: 'POST' });
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
 }
 
 export async function denyAction(actionId: string): Promise<void> {
-  const res = await apiFetch(`/v1/approvals/${actionId}/deny`, { method: 'POST' });
+  const res = await apiFetch(`/v1/approvals/${encodeURIComponent(actionId)}/deny`, { method: 'POST' });
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
 }
 

@@ -117,7 +117,7 @@ The app connects to `http://localhost:8000` automatically.
 
 ```bash
 git clone https://github.com/open-jarvis/OpenJarvis.git
-cd OpenJarvis/desktop
+cd OpenJarvis/frontend
 npm install
 npm run tauri build
 ```
@@ -146,7 +146,7 @@ Requires [Rust](https://rustup.rs/). Use a supported Python 3.11–3.13 interpre
 
 ```bash
 jarvis --version
-# jarvis, version 0.1.0
+# jarvis, version 1.0.3
 ```
 
 ### First commands

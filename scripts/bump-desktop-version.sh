@@ -22,23 +22,23 @@ fi
 FRONTEND_DIR="$(cd "$(dirname "$0")/../frontend" && pwd)"
 
 # 1. package.json
-node -e "
-  const fs = require('fs');
-  const path = '${FRONTEND_DIR}/package.json';
-  const pkg = JSON.parse(fs.readFileSync(path, 'utf8'));
-  pkg.version = '${VERSION}';
-  fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + '\n');
-"
+TARGET_PATH="${FRONTEND_DIR}/package.json" NEW_VERSION="${VERSION}" node -e '
+  const fs = require("fs");
+  const path = process.env.TARGET_PATH;
+  const pkg = JSON.parse(fs.readFileSync(path, "utf8"));
+  pkg.version = process.env.NEW_VERSION;
+  fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + "\n");
+'
 echo "Updated frontend/package.json -> ${VERSION}"
 
 # 2. tauri.conf.json
-node -e "
-  const fs = require('fs');
-  const path = '${FRONTEND_DIR}/src-tauri/tauri.conf.json';
-  const conf = JSON.parse(fs.readFileSync(path, 'utf8'));
-  conf.version = '${VERSION}';
-  fs.writeFileSync(path, JSON.stringify(conf, null, 2) + '\n');
-"
+TARGET_PATH="${FRONTEND_DIR}/src-tauri/tauri.conf.json" NEW_VERSION="${VERSION}" node -e '
+  const fs = require("fs");
+  const path = process.env.TARGET_PATH;
+  const conf = JSON.parse(fs.readFileSync(path, "utf8"));
+  conf.version = process.env.NEW_VERSION;
+  fs.writeFileSync(path, JSON.stringify(conf, null, 2) + "\n");
+'
 echo "Updated frontend/src-tauri/tauri.conf.json -> ${VERSION}"
 
 # 3. Cargo.toml

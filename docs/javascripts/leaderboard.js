@@ -101,7 +101,7 @@
       html +=
         "<tr>" +
         '<td><span class="lb-rank' + rankClass + '">' + (medal || rank) + "</span></td>" +
-        '<td class="lb-name">' + escapeHtml(row.display_name) + "</td>" +
+        '<td class="lb-name">' + escapeHtml(row.display_name || "Anonymous") + "</td>" +
         '<td class="lb-number">$' + Number(row.dollar_savings || 0).toFixed(4) + "</td>" +
         energyCell +
         flopsCell +
@@ -182,6 +182,14 @@
 
         allRows = rows.filter(function (r) { return !isOutlier(r); });
         currentPage = 0;
+
+        if (!allRows.length) {
+          tbody.innerHTML =
+            '<tr><td colspan="7" style="text-align:center;padding:48px;opacity:0.5">' +
+            "No valid entries yet. Be the first to opt in!</td></tr>";
+          renderPagination();
+          return;
+        }
 
         var totalMembers = allRows.length;
         var totalDollars = 0;
