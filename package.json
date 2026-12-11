@@ -1,6 +1,6 @@
 {
   "name": "openjarvis-portal",
-  "version": "1.1.0-beta.1",
+  "version": "1.1.1-beta",
   "private": true,
   "type": "module",
   "description": "OpenJarvis GitHub Pages portal and cross-platform installer distribution hub",

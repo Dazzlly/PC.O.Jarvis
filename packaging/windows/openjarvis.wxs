@@ -2,9 +2,9 @@
 <!-- OpenJarvis WiX v4 MSI Installer Manifest (compile with: wix build packaging/windows/openjarvis.wxs) -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package
-    Name="OpenJarvis 1.1.0-beta.1"
+    Name="OpenJarvis 1.1.1-beta"
     Manufacturer="The OpenJarvis Authors"
-    Version="1.1.0.1"
+    Version="1.1.1.0"
     UpgradeCode="6F1E9D44-A87C-4D32-9C7B-8E2D4F9B3A10"
     Scope="perUser">
 

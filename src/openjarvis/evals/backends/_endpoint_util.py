@@ -23,25 +23,15 @@ def build_endpoint_engine(
     Pre-flight health-checks the endpoint and raises a loud, actionable
     error when it is unreachable — engine discovery is never consulted.
     """
-    from urllib.parse import urlsplit
-
     from openjarvis.engine.openai_compat_engines import (
         OpenAICompatEngine,
         normalize_openai_base_url,
     )
 
     if engine_key:
-        parts = urlsplit(base_url)
-        safe_url = (
-            f"{parts.scheme}://{parts.hostname}"
-            f"{f':{parts.port}' if parts.port else ''}{parts.path}"
-            if parts.scheme and parts.hostname
-            else "<configured-endpoint>"
-        )
         logger.warning(
-            "Both an explicit engine selector and base_url (%s) were given; "
-            "base_url wins — targeting the endpoint directly.",
-            safe_url,
+            "Both an explicit engine selector and --base-url were given; "
+            "--base-url wins — targeting the configured endpoint directly."
         )
     host = normalize_openai_base_url(base_url)
     engine = OpenAICompatEngine(host=host, api_key=api_key)

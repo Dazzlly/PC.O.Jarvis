@@ -1,10 +1,10 @@
 Name:           openjarvis
-Version:        1.1.0~beta.1
+Version:        1.1.1~beta
 Release:        1%{?dist}
 Summary:        Personal AI, On Personal Devices — local-first AI agent stack (Beta)
 License:        Apache-2.0
 URL:            https://open-jarvis.github.io/OpenJarvis/
-Source0:        %{name}-1.1.0-beta.1-linux-x86_64.tar.gz
+Source0:        %{name}-1.1.1-beta-linux-x86_64.tar.gz
 BuildArch:      x86_64
 Requires:       python3 >= 3.11, curl, git
 
@@ -14,7 +14,7 @@ around five composable primitives: Intelligence, Engine, Agents, Tools & Memory,
 and Learning. Includes hardware-aware energy telemetry and trace debugging.
 
 %prep
-%setup -q -n openjarvis-1.1.0-beta.1-linux-x86_64
+%setup -q -n openjarvis-1.1.1-beta-linux-x86_64
 
 %install
 mkdir -p %{buildroot}%{_bindir}
@@ -39,6 +39,10 @@ install -m 0644 LICENSE NOTICE SECURITY.md CHANGELOG.md README.md %{buildroot}%{
 %doc %{_docdir}/openjarvis/*
 
 %changelog
+* Thu Dec 10 2026 OpenJarvis Contributors <openjarvis@stanford.edu> - 1.1.1~beta-1
+- Fixed Rust TraceStore::search borrow lifetime (E0597) and config.py validate_config_key forward-ref handling
+- Eliminated clear-text endpoint logging, enforced TLS 1.2+, hardened Google OAuth parsing, and updated WhatsApp bridge
+
 * Thu Dec 10 2026 OpenJarvis Contributors <openjarvis@stanford.edu> - 1.1.0~beta.1-1
 - Full upstream Desktop 1.0.5 parity including synchronized FTS5 trace search (#1138)
 - Beta release packaging above official 1.0.5 with security hardening and SHA-256 verification

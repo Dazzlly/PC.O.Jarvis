@@ -27,11 +27,9 @@ pub struct TraceStore {
 
 impl TraceStore {
     pub fn new(db_path: &Path) -> Result<Self, OpenJarvisError> {
-        if let Some(parent) = db_path.parent() {
-            if !parent.as_os_str().is_empty() {
-                std::fs::create_dir_all(parent)
-                    .map_err(|e| OpenJarvisError::Io(std::io::Error::other(e)))?;
-            }
+        if let Some(parent) = db_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| OpenJarvisError::Io(std::io::Error::other(e)))?;
         }
 
         let conn = Connection::open(db_path)
@@ -215,10 +213,15 @@ impl TraceStore {
                      LIMIT ?3",
                 )
                 .map_err(|e| OpenJarvisError::Io(std::io::Error::other(e.to_string())))?;
-            stmt.query_map(rusqlite::params![fts_query, agent_name, limit as i64], map_trace_row)
+            let collected: Vec<Trace> = stmt
+                .query_map(
+                    rusqlite::params![fts_query, agent_name, limit as i64],
+                    map_trace_row,
+                )
                 .map_err(|e| OpenJarvisError::Io(std::io::Error::other(e.to_string())))?
                 .filter_map(|r| r.ok())
-                .collect()
+                .collect();
+            collected
         } else {
             let mut stmt = conn
                 .prepare(
@@ -233,10 +236,12 @@ impl TraceStore {
                      LIMIT ?2",
                 )
                 .map_err(|e| OpenJarvisError::Io(std::io::Error::other(e.to_string())))?;
-            stmt.query_map(rusqlite::params![fts_query, limit as i64], map_trace_row)
+            let collected: Vec<Trace> = stmt
+                .query_map(rusqlite::params![fts_query, limit as i64], map_trace_row)
                 .map_err(|e| OpenJarvisError::Io(std::io::Error::other(e.to_string())))?
                 .filter_map(|r| r.ok())
-                .collect()
+                .collect();
+            collected
         };
 
         Ok(rows)

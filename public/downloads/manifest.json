@@ -1,56 +1,56 @@
 {
-  "version": "1.1.0-beta.1",
+  "version": "1.1.1-beta",
   "channel": "beta",
   "artifacts": [
     {
       "id": "linux-deb",
       "label": "Linux (Debian / Ubuntu)",
-      "filename": "openjarvis_1.1.0-beta.1_amd64.deb",
+      "filename": "openjarvis_1.1.1-beta_amd64.deb",
       "format": ".deb",
       "arch": "x86_64",
-      "sizeBytes": 148116,
-      "sha256": "bbd582f358cd2b27b68d58f026793ea8299995fd3d633cdacb8d7be7c2a1c6d7",
-      "downloadUrl": "/downloads/openjarvis_1.1.0-beta.1_amd64.deb"
+      "sizeBytes": 148880,
+      "sha256": "d2032b2e5546cfeb7095e84b116f28e4534dad75471079ee681ae68e3fa94c72",
+      "downloadUrl": "/downloads/openjarvis_1.1.1-beta_amd64.deb"
     },
     {
       "id": "linux-run",
       "label": "Linux Self-Extracting Installer",
-      "filename": "openjarvis-1.1.0-beta.1-linux-x86_64.run",
+      "filename": "openjarvis-1.1.1-beta-linux-x86_64.run",
       "format": ".run",
       "arch": "x86_64",
-      "sizeBytes": 207696,
-      "sha256": "45df3fe32519236b455d4e74a0dbd10add68b58d7b7f4be856afde01c8879e97",
-      "downloadUrl": "/downloads/openjarvis-1.1.0-beta.1-linux-x86_64.run"
+      "sizeBytes": 209072,
+      "sha256": "5df89a400bf742e9663dd7a2a8b21c2e8b4b8b5fe0618b863e914ef6c7f3bb92",
+      "downloadUrl": "/downloads/openjarvis-1.1.1-beta-linux-x86_64.run"
     },
     {
       "id": "linux-tar",
       "label": "Linux Portable Archive",
-      "filename": "openjarvis-1.1.0-beta.1-linux-x86_64.tar.gz",
+      "filename": "openjarvis-1.1.1-beta-linux-x86_64.tar.gz",
       "format": ".tar.gz",
       "arch": "x86_64",
-      "sizeBytes": 152949,
-      "sha256": "bbaee0353c0391de3dd15cb02b3451d71e59b93f34926073a22b783f943bd596",
-      "downloadUrl": "/downloads/openjarvis-1.1.0-beta.1-linux-x86_64.tar.gz"
+      "sizeBytes": 153967,
+      "sha256": "aae15d88ca7cc9cfb53769ac2e17243305ee6d6dfc6c008c1c09a2aea0fe636b",
+      "downloadUrl": "/downloads/openjarvis-1.1.1-beta-linux-x86_64.tar.gz"
     },
     {
       "id": "windows-zip",
       "label": "Windows Setup Bundle (CMD + PowerShell + NSIS/WiX)",
-      "filename": "openjarvis-1.1.0-beta.1-windows-x64.zip",
+      "filename": "openjarvis-1.1.1-beta-windows-x64.zip",
       "format": ".zip",
       "arch": "x64 / ARM64",
-      "sizeBytes": 37788,
-      "sha256": "53baf3db5036af3f41be0c8bc8c8ed39533f0046d3f56b0c490556e3906fc729",
-      "downloadUrl": "/downloads/openjarvis-1.1.0-beta.1-windows-x64.zip"
+      "sizeBytes": 38561,
+      "sha256": "39d9359691b8b0a62376a1c7269256e9400d36548892d370690786720f429ae1",
+      "downloadUrl": "/downloads/openjarvis-1.1.1-beta-windows-x64.zip"
     },
     {
       "id": "macos-tar",
       "label": "macOS Universal App Bundle (.app + LaunchAgent)",
-      "filename": "openjarvis-1.1.0-beta.1-macos-universal.tar.gz",
+      "filename": "openjarvis-1.1.1-beta-macos-universal.tar.gz",
       "format": ".tar.gz",
       "arch": "Universal (arm64 + x86_64)",
-      "sizeBytes": 2585117,
-      "sha256": "3061114ab28b79d3d6c426e617a870c750a39010ef86030bfea88c375cb32413",
-      "downloadUrl": "/downloads/openjarvis-1.1.0-beta.1-macos-universal.tar.gz"
+      "sizeBytes": 2585906,
+      "sha256": "cbad9f9b351d4fc1f9d87a501966d206f27bb7b2d708d8fd4a1cf08cbd2d10e1",
+      "downloadUrl": "/downloads/openjarvis-1.1.1-beta-macos-universal.tar.gz"
     }
   ]
 }

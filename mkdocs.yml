@@ -134,7 +134,7 @@ extra_javascript:
 
 extra:
   version:
-    default: v1.1.0-beta.1
+    default: v1.1.1-beta
   algolia:
     app_id: ""       # Fill after DocSearch approval
     api_key: ""      # Search-only key

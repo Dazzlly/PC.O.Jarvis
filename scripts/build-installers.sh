@@ -8,7 +8,7 @@ set -euo pipefail
 #   - Hashes:  SHA256SUMS.txt + manifest.json
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${OPENJARVIS_VERSION:-1.1.0-beta.1}"
+VERSION="${OPENJARVIS_VERSION:-1.1.1-beta}"
 DEB_VERSION="${VERSION//-/\~}"
 CHANNEL="${OPENJARVIS_CHANNEL:-beta}"
 OUT_DIR="${ROOT_DIR}/dist/installers"

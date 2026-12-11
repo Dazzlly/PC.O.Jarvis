@@ -46,9 +46,9 @@ Pick your platform and run one command. Each installer handles [uv](https://docs
 
 | Platform | Package / One-liner | Format |
 |---|---|---|
-| **Linux (Debian / Ubuntu)** | `sudo dpkg -i openjarvis_1.1.0-beta.1_amd64.deb` or `curl -fsSL https://open-jarvis.github.io/OpenJarvis/install.sh \| bash` | `.deb`, `.rpm`, `.AppImage`, `.tar.gz`, `.run` |
-| **macOS (Apple Silicon & Intel)** | Download `OpenJarvis_universal.dmg` / `openjarvis-1.1.0-beta.1-macos-universal.tar.gz` or run `install.sh` | `.dmg`, `.app` bundle, `.sh` |
-| **Windows (x64 & ARM64)** | Download `OpenJarvis_x64-setup.exe` / `openjarvis-1.1.0-beta.1-windows-x64.zip` or `irm https://open-jarvis.github.io/OpenJarvis/install.ps1 \| iex` | `.exe` (NSIS), `.msi` (WiX), `.zip`, `.ps1` |
+| **Linux (Debian / Ubuntu)** | `sudo dpkg -i openjarvis_1.1.1-beta_amd64.deb` or `curl -fsSL https://open-jarvis.github.io/OpenJarvis/install.sh \| bash` | `.deb`, `.rpm`, `.AppImage`, `.tar.gz`, `.run` |
+| **macOS (Apple Silicon & Intel)** | Download `OpenJarvis_universal.dmg` / `openjarvis-1.1.1-beta-macos-universal.tar.gz` or run `install.sh` | `.dmg`, `.app` bundle, `.sh` |
+| **Windows (x64 & ARM64)** | Download `OpenJarvis_x64-setup.exe` / `openjarvis-1.1.1-beta-windows-x64.zip` or `irm https://open-jarvis.github.io/OpenJarvis/install.ps1 \| iex` | `.exe` (NSIS), `.msi` (WiX), `.zip`, `.ps1` |
 
 Verify downloaded release archives against `SHA256SUMS.txt` before installing:
 

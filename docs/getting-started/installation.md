@@ -146,7 +146,7 @@ Requires [Rust](https://rustup.rs/). Use a supported Python 3.11–3.13 interpre
 
 ```bash
 jarvis --version
-# jarvis, version 1.1.0-beta.1
+# jarvis, version 1.1.1-beta
 ```
 
 ### First commands

@@ -1901,12 +1901,17 @@ def validate_config_key(dotted_key: str) -> type:
         # Resolve the type — unwrap Optional, etc.
         fld_type = fld.type
         if isinstance(fld_type, str):
-            # Resolve forward references via stdlib typing.get_type_hints instead of eval()
-            import typing as _typing
+            # Resolve only the target field's forward reference via stdlib
+            # get_type_hints so TYPE_CHECKING-only fields (e.g. MiningConfig)
+            # on JarvisConfig do not raise NameError.
             import openjarvis.core.config as _cfg_mod
 
-            hints = _typing.get_type_hints(current_cls, globalns=vars(_cfg_mod))
-            fld_type = hints[fld.name]
+            _field_scope = type(
+                "_FieldScope",
+                (),
+                {"__annotations__": {fld.name: fld_type}},
+            )
+            fld_type = get_type_hints(_field_scope, globalns=vars(_cfg_mod))[fld.name]
 
         if i == len(parts) - 1:
             if contains_dataclass(fld_type):

@@ -12,6 +12,52 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - _No unreleased changes yet._
 
+## [1.1.1-beta] - 2026-12-10
+
+Security hardening, CI stability fixes, and refreshed `v1.1.1-beta` cross-platform
+pre-release installers.
+
+### Security
+
+- **Removed sensitive URL logging** (`src/openjarvis/engine/_openai_compat.py`,
+  `src/openjarvis/evals/backends/_endpoint_util.py`). Replaced endpoint URL
+  logging with engine identifiers and exception types so embedded credentials
+  cannot reach logs.
+- **Enforced TLS 1.2 minimum** (`scripts/oauth_all.py`,
+  `src/openjarvis/channels/irc_channel.py`) and **strict Google OAuth client ID
+  suffix validation** (`src/openjarvis/connectors/gdrive.py`, `gcontacts.py`,
+  `gcalendar.py`).
+- **Hardened mining config and client key storage** (`src/openjarvis/cli/mine_cmd.py`,
+  `frontend/src/lib/api.ts`, `frontend/src/lib/store.ts`,
+  `frontend/src/components/Desktop/SettingsPanel.tsx`). Validated
+  `pearld_password_env` names, enforced `0o600` config permissions, and kept
+  client API keys in memory instead of `localStorage`.
+- **Upgraded WhatsApp Baileys bridge dependencies**
+  (`src/openjarvis/channels/whatsapp_baileys_bridge/package.json`,
+  `package-lock.json`) to resolve all 28 bridge dependency advisories.
+- **Explicit workflow permissions** (`.github/workflows/*.yml`). Declared
+  least-privilege `permissions:` across all GitHub Actions workflows.
+
+### Fixed
+
+- **Rust `TraceStore::search()` borrow lifetime** (`rust/crates/openjarvis-traces/src/store.rs`).
+  Bound `stmt.query_map(...).collect()` to a local variable before block exit
+  so `cargo clippy`, `cargo test`, and `maturin develop` compile cleanly across
+  Linux, macOS, and Windows.
+- **Config key validation forward references** (`src/openjarvis/core/config.py`).
+  Scoped `typing.get_type_hints()` in `validate_config_key()` to the target
+  field so `TYPE_CHECKING`-only annotations (`MiningConfig`) never trigger
+  `NameError`.
+- **GitHub Pages & autotag workflows** (`.github/workflows/docs.yml`,
+  `.github/workflows/autotag.yml`). Prevented Pages deployment collisions and
+  cleanly skipped autotagging on forks without upstream release tags.
+
+### Changed
+
+- **Version bump to `1.1.1-beta`.** Updated desktop, frontend, portal, RPM
+  (`1.1.1~beta`), NSIS, WiX (`1.1.1.0`), README, MkDocs, and rebuilt verified
+  cross-platform beta archives.
+
 ## [1.1.0-beta.1] - 2026-12-10
 
 Pre-release beta built above official **OpenJarvis Desktop 1.0.5** (`bb5bd1a`),

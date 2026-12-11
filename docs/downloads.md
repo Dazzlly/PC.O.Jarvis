@@ -164,7 +164,7 @@ uv sync
 
 ```bash
 jarvis --version
-# jarvis, version 1.1.0-beta.1
+# jarvis, version 1.1.1-beta
 ```
 
 ### First commands
