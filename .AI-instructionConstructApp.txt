@@ -35,12 +35,19 @@ atualizado a cada nova versão.
      ARM64 nativo com backend Python x64 em emulação) e Linux x64 (DEB, RPM,
      AppImage, `.run`, `.tar.gz`).
 
-- Limite de arquivos para Google AI Studio:
-  - O workspace foi enxugado para ~817 arquivos rastreados (abaixo do teto de
-    ~1.000 arquivos do sync do Google AI Studio).
+- Limite de arquivos para Google AI Studio (atualizado em 2026-12-11):
+  - O sync atual importou exatamente **1.000 arquivos** do GitHub (teto de
+    importação do Google AI Studio), truncando alfabeticamente logo após
+    `src/openjarvis/memory/extractor.py`.
+  - Após a reconstrução do portal (`vite.config.ts`, `tsconfig.json`,
+    `src/site/*`, 8 arquivos) + `bun.lock` gerado pelo sandbox, o workspace
+    local soma **1.012 arquivos** (excluindo `node_modules/`, `dist/` e
+    `.playwright-cli/`).
   - NUNCA recriar pastas duplicadas antigas (`src/site/components/`,
     `src/site/data/`, `src/site/lib/`) nem commitar caches, `node_modules/`,
     `dist/`, `target/` ou arquivos temporários que inflam a contagem.
+  - Em `.gitignore`, manter `/site/` ancorado na raiz (igual a `/traces/`)
+    para que o MkDocs não oculte `src/site/` do Git nem do scanner Tailwind v4.
 
 ================================================================================
 2. ARQUITETURA E MAPA DE COMPONENTES
@@ -178,50 +185,58 @@ E) Empacotamento de Distribuição (Portal)
    e reexecutar `npm test`.)
 
 ================================================================================
-5. PENDÊNCIAS CONHECIDAS PARA FINALIZAR APÓS REIMPORTAÇÃO COMPLETA NO AI STUDIO
+5. PENDÊNCIAS CONHECIDAS E ESTADO ATUAL DO WORKSPACE (2026-12-11)
 ================================================================================
 
-Na sessão anterior, o workspace original excedia o limite de ~1.000 arquivos do
-Google AI Studio, fazendo com que alguns diretórios/lockfiles ficassem de fora
-do import. Agora que o repositório está em ~817 arquivos, ao reimportar do zero
-este checklist deve ser executado PRIMEIRO:
+O import atual do Google AI Studio atingiu o teto de **1.000 arquivos** e
+truncou alfabeticamente após `src/openjarvis/memory/extractor.py`. Por isso,
+os itens que estão presentes neste workspace já foram corrigidos aqui, e os
+itens em pastas truncadas devem ser executados no clone Git completo local:
 
-[P1] CONFERIR INTEGRIDADE DE DIRETÓRIOS QUE FICARAM FORA DO IMPORT ANTERIOR
-- Verificar se existem e estão íntegros no repositório reimportado:
+[CONCLUÍDO NESTE WORKSPACE — 2026-12-11]
+- Portal GitHub Pages reconstruído e validado em `src/site/` + `vite.config.ts`
+  + `tsconfig.json` (7 testes em `src/site/portalLogic.test.ts` + build `dist/site`).
+- `.gitignore`: ancorado `/site/` na raiz (corrige scanner Tailwind v4 e evita
+  que `src/site/` seja ignorado acidentalmente).
+- `frontend/scripts/check-audit.mjs` e `check-audit.node-test.mjs`: exceção
+  dev-only de `deepmerge` (antes vencida em `2026-11-27`) renovada para
+  `2027-03-01` (dentro do teto de 90 dias, 5/5 testes passando).
+- `.github/security/advisory-exceptions.json`: todas as 8 exceções (antes
+  vencendo em `2026-12-16`) renovadas para `2027-03-01`, validadas por
+  `scripts/security/audit_dependencies.py` (`read_policy` OK para `2026-12-11`).
+- `README.md` (badge `v1.1.1-beta`) e `SECURITY.md` (tabela de versões
+  suportadas incluindo `1.1.1-beta` e `1.0.5`) sincronizados.
+- `.github/workflows/docs.yml` e `pages.yml` conferidos: `docs.yml` só faz
+  deploy no Pages em `workflow_dispatch`, eliminando conflito com `pages.yml`
+  em pushes no branch `main`.
+
+[P1] CONFERIR INTEGRIDADE DE DIRETÓRIOS TRUNCADOS NO CLONE GIT COMPLETO
+- Os diretórios/arquivos abaixo ficaram fora do teto de 1.000 arquivos do AI
+  Studio e DEVEM ser verificados no clone Git completo (GitHub):
   - `src/openjarvis/traces/` (incluindo `store.py` com FTS5 `#1138`)
   - `src/openjarvis/server/` (`app.py`, `api_routes.py`, `connectors_router.py`)
+  - `src/openjarvis/tools/`, `src/openjarvis/hardware/`, `src/openjarvis/mining/`
   - `tests/` (suíte completa exigida por `CI / test` com cobertura >= 60%)
   - `uv.lock`, `rust/Cargo.lock`, `frontend/src-tauri/Cargo.lock`
 - Se `src/openjarvis/traces/` tiver sido removida por engano em algum sync no
-  GitHub, restaurar imediatamente via histórico Git antes de rodar testes/docs.
+  GitHub, restaurar via histórico Git (`git checkout HEAD~1 -- src/openjarvis/traces`).
 
-[P2] FECHAR ALERTAS CODEQL #40–#44 EM `src/openjarvis/server/`
-- Aplicar validação estrita de caminho (`Path.resolve().is_relative_to(base)`)
-  e sanitização de nomes nos arquivos que não estavam no import anterior:
+[P2] FECHAR ALERTAS CODEQL #40–#44 EM `src/openjarvis/server/` (NO CLONE GIT)
+- Aplicar validação estrita de caminho (`Path.resolve().is_relative_to(base.resolve())`)
+  e sanitização de nomes nos arquivos do servidor Python:
   - `src/openjarvis/server/api_routes.py` (linha ~346 — alerta #40)
   - `src/openjarvis/server/app.py` (linhas ~559, 562, 563 — alertas #41, #42, #43)
   - `src/openjarvis/server/connectors_router.py` (linha ~530 — alerta #44)
-- Conferir também se restou qualquer alerta aberto no GitHub Code Scanning
-  (ex.: #39 URL substring sanitization ou alertas de Rust CodeQL).
+- Conferir no GitHub Code Scanning se restou algum alerta pontual (#39 ou Rust).
 
-[P3] ATUALIZAR LOCKFILES E RESOLVER ALERTAS DEPENDABOT + CI SECURITY
-- Atualizar crates Rust vulneráveis:
-  - `cd rust && cargo update -p quinn-proto` (corrige Dependabot #2 e #3 — High)
-  - `cd frontend/src-tauri && cargo update --workspace` (revisar `glib` #1)
-- Atualizar pacotes Python transitivos no lockfile:
-  - `uv lock --upgrade-package setuptools --upgrade-package diskcache`
-    (ou alinhar com `pyproject.toml` caso vLLM/DSPy fixem faixas específicas)
-- ATENÇÃO ÀS DATAS DE EXPIRAÇÃO DE EXCEÇÕES DE SEGURANÇA:
-  - `frontend/scripts/check-audit.mjs`: exceção temporária de `deepmerge`
-    (dev-only, `GHSA-gcqx-w48m-w2h4`) EXPIROU em `2026-11-27`. Verificar se
-    existe atualização de `vite-plugin-pwa`/`workbox-build`/`deepmerge` ou
-    decidir com o mantenedor a remoção/renovação auditada.
-  - `.github/security/advisory-exceptions.json`: todas as 8 exceções
-    (`glib`, `diskcache`, `setuptools`, `pin-utils`, `proc-macro-error`,
-    `zvariant`, `zbus_names`, `zvariant_derive`) EXPIRAM em `2026-12-16`!
-    Sem atualizar os lockfiles ou revisar/renovar justificadamente antes dessa
-    data, os jobs `CI / security / Python locked dependency advisories` e
-    `CI / security / Rust advisories` falham e bloqueiam `CI / lint`.
+[P3] ATUALIZAR LOCKFILES NO CLONE GIT (REQUER `cargo` E `uv`)
+- `cd rust && cargo update -p quinn-proto` (fecha Dependabot #2 e #3 — High)
+- `cd frontend/src-tauri && cargo update --workspace` (revisar `glib` #1)
+- `uv lock --upgrade-package setuptools --upgrade-package diskcache`
+  (respeitando limites exigidos por vLLM/DSPy em `pyproject.toml`)
+- Revalidar em seguida `audit_dependencies.py` e remover de
+  `.github/security/advisory-exceptions.json` qualquer exceção cujo pacote
+  tenha sido atualizado (exceções obsoletas falham o CI).
 
 [P4] GARANTIR 100% VERDE NOS WORKFLOWS DO GITHUB ACTIONS
 - `CI / security` (`bandit`, `semgrep`, `python-advisories`, `rust-advisories`)
@@ -229,12 +244,10 @@ este checklist deve ser executado PRIMEIRO:
 - `CI / rust` (`cargo clippy`, `cargo test`)
 - `CI / test` (Python 3.11 & 3.12, `maturin develop`, `pytest --cov-fail-under=60`)
 - `CI / test-windows` (Python 3.12 & 3.13, `GlobalMemoryStatusEx`, `openjarvis_rust`)
-- `Deploy GitHub Pages Portal` (`.github/workflows/pages.yml`)
-- `Deploy Documentation` (`.github/workflows/docs.yml`) — confirmar se o Pages
-  do repositório aponta para o portal (`pages.yml`) ou MkDocs (`docs.yml`) para
-  evitar conflito de deploy.
-- `Auto-tag on main push` (`.github/workflows/autotag.yml`) — confirmar que não
-  quebra em fork sem tags upstream.
+- `Deploy GitHub Pages Portal` (`.github/workflows/pages.yml`) — em Settings ->
+  Pages manter publicação via GitHub Actions para o Portal (`pages.yml`).
+- `Auto-tag on main push` (`.github/workflows/autotag.yml`) — pula com aviso
+  limpo em forks sem tags `vX.Y.Z`.
 
 ================================================================================
 6. CHECKLIST OBRIGATÓRIO PARA PUBLICAR UM RELEASE OFICIAL

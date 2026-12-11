@@ -6,12 +6,13 @@ OpenJarvis is built around a **local-first personal AI** architecture where mode
 
 ## Supported Versions
 
-Security patches and dependency updates are published for the latest minor/patch release on the `1.0.x` line:
+Security patches and dependency updates are published for the active beta and `1.0.x` lines:
 
 | Version | Supported | Notes |
 | --- | --- | --- |
-| `1.0.3` (latest) | Yes | Active security & dependency updates |
-| `1.0.0` – `1.0.2` | Upgrade | Upgrade to `1.0.3+` for overlay/citation URL sanitization & auth fixes |
+| `1.1.1-beta` (latest beta) | Yes | Active security hardening, Desktop 1.0.5 parity & dependency updates |
+| `1.0.5` | Yes | Upstream Desktop parity baseline |
+| `1.0.0` – `1.0.3` | Upgrade | Upgrade to `1.1.1-beta` for TLS 1.2+, URL/OAuth/XML hardening & FTS5 search |
 | `< 1.0.0` | No | Pre-release; no longer receives security fixes |
 
 ---

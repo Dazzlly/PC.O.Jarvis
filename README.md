@@ -7,7 +7,7 @@
     <a href="https://arxiv.org/abs/2605.17172"><img src="https://img.shields.io/badge/arXiv-2605.17172-b31b1b.svg" alt="arXiv"></a>
     <a href="https://openjarvis.stanford.edu/"><img src="https://img.shields.io/badge/project-OpenJarvis-blue" alt="Project"></a>
     <a href="https://open-jarvis.github.io/OpenJarvis/"><img src="https://img.shields.io/badge/docs-GitHub%20Pages-0891b2" alt="GitHub Pages"></a>
-    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/beta-v1.1.0--beta.1-b45309" alt="Version"></a>
+    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/beta-v1.1.1--beta-b45309" alt="Version"></a>
     <img src="https://img.shields.io/badge/python-3.11%E2%80%933.13-blue" alt="Python">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-green" alt="License"></a>
     <a href="SECURITY.md"><img src="https://img.shields.io/badge/security-policy-16a34a" alt="Security Policy"></a>
