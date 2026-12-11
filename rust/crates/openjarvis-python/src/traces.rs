@@ -28,6 +28,33 @@ impl PyTraceStore {
             .count()
             .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))
     }
+
+    fn delete(&self, trace_id: &str) -> PyResult<bool> {
+        self.inner
+            .delete(trace_id)
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))
+    }
+
+    fn update_feedback(&self, trace_id: &str, feedback: f64) -> PyResult<bool> {
+        self.inner
+            .update_feedback(trace_id, feedback)
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))
+    }
+
+    #[pyo3(signature = (query, agent=None, limit=10))]
+    fn search(&self, query: &str, agent: Option<&str>, limit: usize) -> PyResult<String> {
+        let results = self
+            .inner
+            .search(query, agent, limit)
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
+        Ok(serde_json::to_string(&results).unwrap_or_else(|_| "[]".to_string()))
+    }
+
+    fn rebuild_search_index(&self) -> PyResult<()> {
+        self.inner
+            .rebuild_search_index()
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))
+    }
 }
 
 #[pyclass(name = "TraceCollector")]

@@ -12,6 +12,55 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - _No unreleased changes yet._
 
+## [1.1.0-beta.1] - 2026-12-10
+
+Pre-release beta built above official **OpenJarvis Desktop 1.0.5** (`bb5bd1a`),
+completing full 5/5 upstream parity by adding synchronized FTS5 trace search
+indexing (`#1138`) in both Rust and Python, together with the fork's security
+hardening, Windows 11 24H2 compatibility, and reproducible cross-platform beta
+installers.
+
+### Added
+
+- **Synchronized FTS5 trace search index (`#1138`)** (`rust/crates/openjarvis-traces/src/store.rs`,
+  `rust/crates/openjarvis-python/src/traces.rs`, `src/openjarvis/traces/store.py`).
+  Added external-content SQLite FTS5 (`traces_fts`) kept in sync atomically via
+  `AFTER INSERT`, `AFTER UPDATE`, and `AFTER DELETE` triggers, automatic legacy
+  database backfill on open via `traces_fts_docsize`, parameterized safe query
+  quoting, and `delete()`, `update_feedback()`, `search()`, and
+  `rebuild_search_index()` methods.
+- **Beta cross-platform installer builds (`v1.1.0-beta.1`)** (`scripts/build-installers.sh`,
+  `packaging/`). Recompiled verified Linux (`.deb`, `.run`, `.tar.gz`, RPM `.spec`),
+  Windows (`.zip` with CMD/PowerShell + NSIS/WiX manifests), and macOS
+  (`.app` universal `.tar.gz` + LaunchAgent) packages with fresh SHA-256 digests
+  and `channel: "beta"` metadata.
+- **GitHub Pages Beta Portal & 1.0.5 Parity Matrix** (`src/site/`). Updated the
+  portal for the `v1.1.0-beta.1` pre-release channel with an explicit upstream
+  Desktop 1.0.5 parity checklist (`5/5` verified).
+
+### Changed
+
+- **Version alignment above official 1.0.5.** Bumped desktop, frontend, portal,
+  RPM, NSIS, WiX, and documentation manifests to `1.1.0-beta.1` (using
+  `1.1.0~beta.1` in Debian/RPM control headers for proper pre-release ordering
+  and `1.1.0.1` for MSI numeric `ProductVersion`).
+
+## [1.0.5] - 2026-11-11 (Upstream Desktop Parity Baseline)
+
+Upstream features verified present in this fork:
+
+- **Fixed empty model selector after initial desktop setup (`#1197`)** (`frontend/src/App.tsx`).
+  Loads models immediately after setup completes and preserves existing models if
+  a refresh fails.
+- **Fixed Windows OAuth URL query truncation (`#1168`)** (`src/openjarvis/core/utils.py`).
+  Opens URLs via `os.startfile(url)` so `&` query parameters are not split by `cmd.exe`.
+- **Runtime Rust extension build & verification (`#1136`)** (`frontend/src-tauri/src/lib.rs`,
+  `.github/workflows/desktop.yml`). Verifies `openjarvis_rust` importability at
+  runtime during desktop setup and CI validation.
+- **Native Windows ARM64 desktop & Ollama packaging** (`.github/workflows/desktop.yml`,
+  `frontend/src-tauri/scripts/verify-arm64-pe.mjs`). Runs native ARM64 desktop +
+  Ollama paired with the x64 Python backend under emulation.
+
 ## [1.0.3] - 2026-12-10
 
 A security, packaging, documentation, and reliability release that hardens

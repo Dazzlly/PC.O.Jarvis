@@ -1,5 +1,5 @@
 {
   "name": "OpenJarvis — Local-First Personal AI & GitHub Pages Portal",
-  "description": "Official OpenJarvis project portal featuring v1.0.3 cross-platform installers for Linux, Windows, and macOS, architecture guide, security audit report, roadmap, and full release changelog.",
+  "description": "Official OpenJarvis project portal featuring v1.1.0-beta.1 cross-platform beta installers for Linux, Windows, and macOS, full Desktop 1.0.5 parity, security audit report, roadmap, and release changelog.",
   "requestFramePermissions": []
 }

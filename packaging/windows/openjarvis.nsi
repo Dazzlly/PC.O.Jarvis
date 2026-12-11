@@ -3,8 +3,8 @@
 
 !include "MUI2.nsh"
 
-Name "OpenJarvis 1.0.3"
-OutFile "..\..\dist\installers\OpenJarvis-1.0.3-x64-setup.exe"
+Name "OpenJarvis 1.1.0-beta.1"
+OutFile "..\..\dist\installers\OpenJarvis-1.1.0-beta.1-x64-setup.exe"
 Unicode True
 InstallDir "$LOCALAPPDATA\OpenJarvis"
 InstallDirRegKey HKCU "Software\OpenJarvis" "InstallDir"
@@ -38,7 +38,7 @@ Section "OpenJarvis Core & Setup" SecCore
 
   WriteRegStr HKCU "Software\OpenJarvis" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenJarvis" "DisplayName" "OpenJarvis"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenJarvis" "DisplayVersion" "1.0.3"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenJarvis" "DisplayVersion" "1.1.0-beta.1"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenJarvis" "Publisher" "The OpenJarvis Authors"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenJarvis" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteUninstaller "$INSTDIR\Uninstall.exe"

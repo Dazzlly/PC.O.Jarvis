@@ -8,7 +8,9 @@ set -euo pipefail
 #   - Hashes:  SHA256SUMS.txt + manifest.json
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${OPENJARVIS_VERSION:-1.0.3}"
+VERSION="${OPENJARVIS_VERSION:-1.1.0-beta.1}"
+DEB_VERSION="${VERSION//-/\~}"
+CHANNEL="${OPENJARVIS_CHANNEL:-beta}"
 OUT_DIR="${ROOT_DIR}/dist/installers"
 PUBLIC_OUT_DIR="${ROOT_DIR}/public/downloads"
 WORK_DIR="$(mktemp -d)"
@@ -18,35 +20,36 @@ cleanup() {
 }
 trap cleanup EXIT
 
+rm -rf "$OUT_DIR" "$PUBLIC_OUT_DIR"
 mkdir -p "$OUT_DIR" "$PUBLIC_OUT_DIR"
 
-echo "==> Building OpenJarvis v${VERSION} cross-platform installers..."
+echo "==> Building OpenJarvis v${VERSION} (${CHANNEL}) cross-platform installers..."
 
 # Shared Linux/macOS CLI launcher
-cat > "${WORK_DIR}/openjarvis-cli" <<'LAUNCHER'
+cat > "${WORK_DIR}/openjarvis-cli" <<LAUNCHER
 #!/usr/bin/env bash
 set -euo pipefail
 
-OPENJARVIS_VERSION="1.0.3"
-OPENJARVIS_HOME="${OPENJARVIS_HOME:-$HOME/.openjarvis}"
+OPENJARVIS_VERSION="${VERSION}"
+OPENJARVIS_HOME="\${OPENJARVIS_HOME:-\$HOME/.openjarvis}"
 LIB_DIR="/usr/lib/openjarvis"
 
-case "${1:-}" in
+case "\${1:-}" in
   --version|-V)
-    echo "openjarvis ${OPENJARVIS_VERSION}"
+    echo "openjarvis \${OPENJARVIS_VERSION}"
     exit 0
     ;;
   --install)
     shift
-    if [[ -x "${LIB_DIR}/install.sh" ]]; then
-      exec bash "${LIB_DIR}/install.sh" "$@"
+    if [[ -x "\${LIB_DIR}/install.sh" ]]; then
+      exec bash "\${LIB_DIR}/install.sh" "\$@"
     fi
-    echo "OpenJarvis installer script not found in ${LIB_DIR}." >&2
+    echo "OpenJarvis installer script not found in \${LIB_DIR}." >&2
     exit 1
     ;;
   --help|-h)
-    cat <<'HELP'
-OpenJarvis 1.0.3 — Personal AI, On Personal Devices
+    cat <<HELP
+OpenJarvis ${VERSION} — Personal AI, On Personal Devices
 
 Usage:
   openjarvis --version       Print installed package version
@@ -58,9 +61,9 @@ HELP
 esac
 
 if command -v jarvis >/dev/null 2>&1; then
-  exec jarvis "$@"
-elif [[ -x "${OPENJARVIS_HOME}/.venv/bin/jarvis" ]]; then
-  exec "${OPENJARVIS_HOME}/.venv/bin/jarvis" "$@"
+  exec jarvis "\$@"
+elif [[ -x "\${OPENJARVIS_HOME}/.venv/bin/jarvis" ]]; then
+  exec "\${OPENJARVIS_HOME}/.venv/bin/jarvis" "\$@"
 else
   echo "OpenJarvis runtime is not initialized yet. Run: openjarvis --install" >&2
   exit 1
@@ -110,7 +113,7 @@ INSTALLED_KB="$(du -sk "${DEB_STAGE}/usr" | awk '{print $1}')"
 
 cat > "${DEB_STAGE}/DEBIAN/control" <<EOF
 Package: openjarvis
-Version: ${VERSION}
+Version: ${DEB_VERSION}
 Section: utils
 Priority: optional
 Architecture: amd64
@@ -224,12 +227,12 @@ cp "${ROOT_DIR}/packaging/windows/openjarvis.nsi" "${WIN_STAGE}/packaging/openja
 cp "${ROOT_DIR}/packaging/windows/openjarvis.wxs" "${WIN_STAGE}/packaging/openjarvis.wxs"
 cp "${ROOT_DIR}/LICENSE" "${ROOT_DIR}/NOTICE" "${ROOT_DIR}/SECURITY.md" "${ROOT_DIR}/CHANGELOG.md" "${WIN_STAGE}/"
 
-cat > "${WIN_STAGE}/Install-OpenJarvis.cmd" <<'WINCMD'
+cat > "${WIN_STAGE}/Install-OpenJarvis.cmd" <<WINCMD
 @echo off
 setlocal
-title OpenJarvis 1.0.3 — Windows Installer
+title OpenJarvis ${VERSION} — Windows Installer
 echo ============================================================
-echo   OpenJarvis v1.0.3 — Personal AI, On Personal Devices
+echo   OpenJarvis v${VERSION} — Personal AI, On Personal Devices
 echo ============================================================
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1" %*
@@ -358,10 +361,11 @@ echo "  [OK] Built macOS universal .tar.gz: $(basename "$MAC_TAR")"
     > SHA256SUMS.txt
 )
 
-python3 - "${OUT_DIR}" "${VERSION}" <<'PYMAN'
+python3 - "${OUT_DIR}" "${VERSION}" "${CHANNEL}" <<'PYMAN'
 import hashlib, json, pathlib, sys
 out_dir = pathlib.Path(sys.argv[1])
 version = sys.argv[2]
+channel = sys.argv[3]
 files = [
     ("linux-deb", "Linux (Debian / Ubuntu)", f"openjarvis_{version}_amd64.deb", ".deb", "x86_64"),
     ("linux-run", "Linux Self-Extracting Installer", f"openjarvis-{version}-linux-x86_64.run", ".run", "x86_64"),
@@ -383,7 +387,7 @@ for fid, label, name, fmt, arch in files:
         "sha256": hashlib.sha256(data).hexdigest(),
         "downloadUrl": f"/downloads/{name}",
     })
-manifest = {"version": version, "artifacts": entries}
+manifest = {"version": version, "channel": channel, "artifacts": entries}
 (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 PYMAN
 
