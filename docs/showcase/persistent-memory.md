@@ -6,7 +6,7 @@ description: Tell Jarvis something once. It remembers — three months later, ac
 # 🧠 Memory That Doesn't Reset — Jarvis actually knows me
 
 <figure markdown>
-  ![Jarvis remembering a user preference three months later](../assets/showcase/persistent-memory.png){ .showcase-screenshot loading=lazy }
+  ![Jarvis remembering a user preference three months later](../assets/showcase/morning-brief.png){ .showcase-screenshot loading=lazy }
   <figcaption>Three months after I mentioned the allergy in passing, Jarvis brings it up — unprompted — while helping me pick a birthday-dinner restaurant.</figcaption>
 </figure>
 

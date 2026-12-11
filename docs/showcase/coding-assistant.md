@@ -6,7 +6,7 @@ description: Review a pull request on a transatlantic flight, no internet requir
 # 🛠️ Offline Code Reviewer — code review on an airplane
 
 <figure markdown>
-  ![Jarvis reviewing a diff with no internet connection](../assets/showcase/coding-assistant.png){ .showcase-screenshot loading=lazy }
+  ![Jarvis reviewing a diff with no internet connection](../assets/showcase/morning-brief.png){ .showcase-screenshot loading=lazy }
   <figcaption>Airplane mode in the menu bar. Jarvis reading a `git diff`, the surrounding files, and producing a code review at gate-level Wi-Fi (i.e., none).</figcaption>
 </figure>
 

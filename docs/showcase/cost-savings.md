@@ -6,7 +6,7 @@ description: A leaderboard that tells you exactly how much you saved by running 
 # 💸 Track Your Savings — the leaderboard that makes local-first feel real
 
 <figure markdown>
-  ![OpenJarvis savings leaderboard with personal row highlighted](../assets/showcase/cost-savings.png){ .showcase-screenshot loading=lazy }
+  ![OpenJarvis savings leaderboard with personal row highlighted](../assets/showcase/morning-brief.png){ .showcase-screenshot loading=lazy }
   <figcaption>The public leaderboard. The bar on the right is what a month of my Jarvis usage would have cost on the cloud — measured per-query, not estimated.</figcaption>
 </figure>
 

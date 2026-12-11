@@ -6,7 +6,7 @@ description: Jarvis answers questions in your private Discord while you sleep �
 # 💬 Discord Companion — a personal assistant that lives in my Discord
 
 <figure markdown>
-  ![Jarvis answering a Discord DM about the user's calendar and notes](../assets/showcase/discord-companion.png){ .showcase-screenshot loading=lazy }
+  ![Jarvis answering a Discord DM about the user's calendar and notes](../assets/showcase/morning-brief.png){ .showcase-screenshot loading=lazy }
   <figcaption>I DM'd Jarvis from my phone at midnight. It checked my Google Calendar, cross-referenced a note from last week, and answered — running on the Mac mini in my closet.</figcaption>
 </figure>
 

@@ -10,7 +10,7 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "lint": "tsc --noEmit",
-    "test": "npx --yes tsx --test src/site/lib/*.test.ts"
+    "test": "npx --yes tsx --test src/site/*.test.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

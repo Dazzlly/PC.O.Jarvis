@@ -105,7 +105,7 @@ chmod 0755 "${DEB_STAGE}/usr/bin/openjarvis" \
   "${DEB_STAGE}/usr/lib/openjarvis/quickstart.sh"
 
 cp "${WORK_DIR}/openjarvis.desktop" "${DEB_STAGE}/usr/share/applications/openjarvis.desktop"
-cp "${ROOT_DIR}/frontend/src-tauri/icons/256x256.png" "${DEB_STAGE}/usr/share/icons/hicolor/256x256/apps/openjarvis.png"
+cp "${ROOT_DIR}/frontend/src-tauri/icons/128x128@2x.png" "${DEB_STAGE}/usr/share/icons/hicolor/256x256/apps/openjarvis.png"
 cp "${ROOT_DIR}/LICENSE" "${ROOT_DIR}/NOTICE" "${ROOT_DIR}/SECURITY.md" "${ROOT_DIR}/CHANGELOG.md" "${ROOT_DIR}/README.md" \
   "${DEB_STAGE}/usr/share/doc/openjarvis/"
 
@@ -158,7 +158,7 @@ cp "${ROOT_DIR}/scripts/install/install.sh" "${LINUX_STAGE}/scripts/install.sh"
 cp "${ROOT_DIR}/scripts/install/jarvis-uninstall.sh" "${LINUX_STAGE}/scripts/jarvis-uninstall.sh"
 cp "${ROOT_DIR}/scripts/quickstart.sh" "${LINUX_STAGE}/scripts/quickstart.sh"
 cp "${WORK_DIR}/openjarvis.desktop" "${LINUX_STAGE}/share/openjarvis.desktop"
-cp "${ROOT_DIR}/frontend/src-tauri/icons/256x256.png" "${LINUX_STAGE}/share/openjarvis.png"
+cp "${ROOT_DIR}/frontend/src-tauri/icons/128x128@2x.png" "${LINUX_STAGE}/share/openjarvis.png"
 cp "${ROOT_DIR}/packaging/linux/openjarvis.spec" "${LINUX_STAGE}/packaging/openjarvis.spec"
 cp "${ROOT_DIR}/LICENSE" "${ROOT_DIR}/NOTICE" "${ROOT_DIR}/SECURITY.md" "${ROOT_DIR}/CHANGELOG.md" "${ROOT_DIR}/README.md" "${LINUX_STAGE}/"
 
