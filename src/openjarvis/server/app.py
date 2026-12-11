@@ -544,7 +544,16 @@ def create_app(
     # Serve static frontend assets if the static/ directory exists
     static_dir = pathlib.Path(__file__).parent / "static"
     if static_dir.is_dir():
-        assets_dir = static_dir / "assets"
+        resolved_root = static_dir.resolve()
+        resolved_root_str = str(resolved_root)
+        root_prefix = (
+            resolved_root_str
+            if resolved_root_str.endswith(os.sep)
+            else resolved_root_str + os.sep
+        )
+        index_file = resolved_root / "index.html"
+
+        assets_dir = resolved_root / "assets"
         if assets_dir.is_dir():
             app.mount(
                 "/assets",
@@ -556,13 +565,28 @@ def create_app(
         async def spa_catch_all(full_path: str):
             """Serve static files directly, fall back to index.html for SPA routes."""
             if full_path:
-                candidate = (static_dir / full_path).resolve()
-                # Path traversal prevention
-                resolved_root = static_dir.resolve()
-                if candidate.is_relative_to(resolved_root) and candidate.is_file():
-                    return FileResponse(candidate, headers=_NO_CACHE_HEADERS)
+                if (
+                    "\x00" in full_path
+                    or "\\" in full_path
+                    or ":" in full_path
+                    or full_path.startswith("/")
+                ):
+                    return FileResponse(index_file, headers=_NO_CACHE_HEADERS)
+
+                parts = [segment for segment in full_path.split("/") if segment]
+                if parts and not any(segment in (".", "..") for segment in parts):
+                    norm_candidate = os.path.normpath(
+                        os.path.join(resolved_root_str, *parts)
+                    )
+                    if norm_candidate.startswith(root_prefix):
+                        candidate = pathlib.Path(norm_candidate).resolve()
+                        if (
+                            candidate.is_relative_to(resolved_root)
+                            and candidate.is_file()
+                        ):
+                            return FileResponse(candidate, headers=_NO_CACHE_HEADERS)
             return FileResponse(
-                static_dir / "index.html",
+                index_file,
                 headers=_NO_CACHE_HEADERS,
             )
 

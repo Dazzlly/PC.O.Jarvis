@@ -30,6 +30,67 @@ _instances: Dict[str, Any] = {}
 _SYNC_STOP_TIMEOUT_SECONDS = 5.0
 
 
+def _resolve_confined_filesystem_path(raw_path: str):
+    """Validate and confine a filesystem connector path to allowed roots."""
+    import os
+    import tempfile
+    from pathlib import Path
+
+    from fastapi import HTTPException
+
+    from openjarvis.security.file_policy import is_sensitive_file
+
+    cleaned = raw_path.strip()
+    if not cleaned or "\x00" in cleaned:
+        raise HTTPException(status_code=400, detail="Invalid filesystem path.")
+
+    workspace = os.environ.get("OPENJARVIS_WORKSPACE", "").strip()
+    if workspace:
+        allowed_roots = [
+            Path(d).expanduser().resolve()
+            for d in workspace.split(os.pathsep)
+            if d.strip()
+        ]
+    else:
+        candidates = [
+            Path.home().resolve(),
+            Path.cwd().resolve(),
+            Path(tempfile.gettempdir()).resolve(),
+        ]
+        allowed_roots = []
+        for root in candidates:
+            if root not in allowed_roots:
+                allowed_roots.append(root)
+
+    norm_path = os.path.normpath(os.path.abspath(os.path.expanduser(cleaned)))
+    for root in allowed_roots:
+        root_str = str(root)
+        root_prefix = root_str if root_str.endswith(os.sep) else root_str + os.sep
+        if norm_path == root_str:
+            resolved = root
+        elif norm_path.startswith(root_prefix):
+            resolved = Path(norm_path).resolve()
+            if not resolved.is_relative_to(root):
+                raise HTTPException(
+                    status_code=403,
+                    detail="Path is outside the allowed directories.",
+                )
+        else:
+            continue
+
+        if is_sensitive_file(resolved):
+            raise HTTPException(
+                status_code=403,
+                detail="Refusing to connect a sensitive path.",
+            )
+        return resolved
+
+    raise HTTPException(
+        status_code=403,
+        detail="Path is outside the allowed directories.",
+    )
+
+
 def _knowledge_sources(connector_id: str, connector: Any = None) -> tuple[str, ...]:
     """Return the KnowledgeStore source values owned by a connector."""
     if connector is not None and not isinstance(connector, type):
@@ -524,10 +585,9 @@ def create_connectors_router():
             if auth_type == "filesystem":
                 # Filesystem connectors accept a vault / directory path.
                 if req.path:
-                    instance._vault_path = req.path
-                    from pathlib import Path
-
-                    instance._connected = Path(req.path).is_dir()
+                    vault_dir = _resolve_confined_filesystem_path(req.path)
+                    instance._vault_path = str(vault_dir)
+                    instance._connected = vault_dir.is_dir()
 
             elif auth_type == "oauth":
                 # A pasted ``client_id:client_secret`` pair is NOT a completed
@@ -624,6 +684,8 @@ def create_connectors_router():
                 if req.password and hasattr(instance, "_password"):
                     instance._password = req.password
 
+        except HTTPException:
+            raise
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc))
 

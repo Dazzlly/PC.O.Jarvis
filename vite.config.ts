@@ -1,31 +1,17 @@
-import path from 'node:path';
-import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-
-const basePath = process.env.VITE_BASE_PATH || '/';
+import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: basePath,
+  base: process.env.VITE_BASE_PATH || '/',
   plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: {
-      '@site': path.resolve(import.meta.dirname, 'src/site'),
-    },
+  build: {
+    outDir: 'dist/site',
+    emptyOutDir: true,
   },
   server: {
     host: '0.0.0.0',
     port: 3000,
-    strictPort: true,
-    hmr: process.env.DISABLE_HMR !== 'true',
-  },
-  preview: {
-    host: '0.0.0.0',
-    port: 3000,
-  },
-  build: {
-    outDir: 'dist/site',
-    emptyOutDir: true,
-    target: 'es2020',
+    hmr: false,
   },
 });

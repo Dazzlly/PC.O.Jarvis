@@ -256,26 +256,66 @@ reimportado integralmente em um novo workspace do Google AI Studio.
   o clone local em `main`, `arquivo` e `repo-page` (total local caiu de 1.007
   para **700 arquivos**).
 
-[P1] PRIMEIRA AÇÃO NO NOVO PROJETO DO GOOGLE AI STUDIO (PÓS-REIMPORT)
-- Conferir se a contagem total de arquivos do `main` ficou < 1.000 e se TODOS
-  os diretórios antes truncados chegaram íntegros:
-  - `src/openjarvis/traces/` (incluindo `store.py` com FTS5 `#1138`)
-  - `src/openjarvis/server/` (`app.py`, `api_routes.py`, `connectors_router.py`)
-  - `src/openjarvis/tools/`, `src/openjarvis/hardware/`, `src/openjarvis/mining/`
-  - `tests/` (sem `tests/evals/` nem `tests/agents/hybrid/`, arquivados em `arquivo`)
-  - `uv.lock`, `rust/Cargo.lock`, `frontend/src-tauri/Cargo.lock`
-- Se `src/openjarvis/traces/` tiver sido removida por engano em algum sync no
-  GitHub, restaurar via histórico Git (`git checkout arquivo -- src/openjarvis/traces`).
+[CONCLUÍDO — 2026-12-11 (Pós-Reimport do Branch `main`)]
+- **Auditoria de sincronização do workspace (limite de 1.000 arquivos)**:
+  - Contagem no momento do reimport: **999 arquivos** (998 sincronizados do
+    GitHub + `bun.lock` local; **1.001** após restaurar `tsconfig.json` e
+    `vite.config.ts`, excluindo `node_modules/`, `dist/`, `__pycache__/` e
+    `.playwright-cli/`).
+  - O import atingiu o teto de ~1.000 arquivos e truncou alfabeticamente logo
+    após `tests/agents/test_fake_engine.py`:
+    - **Presentes**: `src/openjarvis/server/` (27 arquivos, íntegro),
+      `src/openjarvis/tools/` (68 arquivos), `src/openjarvis/mining/` (16),
+      `tests/` parcial (28 arquivos: `a2a/` e `agents/` até `test_fake_engine.py`).
+    - **Ausentes/parciais no workspace importado**: `src/openjarvis/traces/`
+      veio apenas com `analyzer.py` e `collector.py` (faltam `store.py` com
+      FTS5 `#1138` e `__init__.py`); `uv.lock`, resto de `tests/`,
+      `tsconfig.json` e `vite.config.ts` foram truncados após `test_fake_engine.py`;
+      `rust/Cargo.lock`, `frontend/src-tauri/Cargo.lock` e `src/openjarvis/hardware/`
+      não constam no workspace.
+  - Restaurados na raiz `tsconfig.json` e `vite.config.ts` (build em `dist/site`,
+    porta 3000) para manter `npm run lint` e `npm run build` funcionais.
+- **Alertas CodeQL #40–#44 corrigidos em `src/openjarvis/server/`**:
+  - `src/openjarvis/server/api_routes.py` (`memory_index`, alerta #40):
+    adicionados `_resolve_memory_index_roots` e `_resolve_confined_index_path`
+    aplicando rejeição de NUL/vazio, `os.path.normpath` + `startswith(root + sep)`
+    ANTES de qualquer acesso ao filesystem e verificação symlink-safe com
+    `Path.resolve().is_relative_to(root)`.
+  - `src/openjarvis/server/app.py` (`spa_catch_all`, alertas #41, #42, #43):
+    rejeição prévia de NUL, `\`, `:`, `/` inicial e segmentos `.`/`..`, barreira
+    lexical `os.path.normpath` + `startswith(root_prefix)` pré-calculada na raiz
+    estática e verificação `candidate.is_relative_to(resolved_root)` antes de
+    `is_file()` e `FileResponse()`.
+  - `src/openjarvis/server/connectors_router.py` (`connect_connector`, alerta #44):
+    adicionado `_resolve_confined_filesystem_path` com barreira lexical +
+    `Path.resolve().is_relative_to(root)` + `is_sensitive_file()` antes de
+    atribuir `_vault_path` e chamar `is_dir()`, além de preservar `HTTPException`
+    (evitando conversão indevida de 403 para 400).
+- **Revisão de `tests/` contra módulos arquivados no branch `arquivo`**:
+  - Removidos imports quebrados de `openjarvis.agents.hybrid` (`BaselineCloudAgent`,
+    `MiniSWEAgent`) e casos híbridos de `tests/agents/test_direct_operation_security.py`,
+    preservando os testes de segurança para `ClaudeCodeAgent`, `OpenCodeAgent`
+    e `OpenHandsAgent` (0 imports faltantes via AST em todos os 28 testes presentes).
+- **Verificações executadas e aprovadas (100% verdes)**:
+  - Portal: `npm test` (7/7), `npm run lint` (`tsc --noEmit`), `npm run build`
+    (`dist/site` gerado sem erros), `bun audit` (0 vulnerabilidades).
+  - Auditoria frontend: `node --test frontend/scripts/check-audit.node-test.mjs` (5/5).
+  - Sintaxe Python: `python3 -m compileall -q src/openjarvis tests` (exit 0) +
+    testes PoC de confinamento de caminho e bloqueio de symlinks/traversal.
 
-[P2] FECHAR ALERTAS CODEQL #40–#44 EM `src/openjarvis/server/`
-- Aplicar validação estrita de caminho (`Path.resolve().is_relative_to(base.resolve())`)
-  e sanitização de nomes nos arquivos do servidor Python:
-  - `src/openjarvis/server/api_routes.py` (linha ~346 — alerta #40)
-  - `src/openjarvis/server/app.py` (linhas ~559, 562, 563 — alertas #41, #42, #43)
-  - `src/openjarvis/server/connectors_router.py` (linha ~530 — alerta #44)
-- Conferir no GitHub Code Scanning se restou algum alerta pontual (#39 ou Rust).
+[P1] AÇÕES PENDENTES NO CLONE GIT LOCAL (POR CONTA DO TRUNCAMENTO EM 998 ARQUIVOS)
+- Restaurar `src/openjarvis/traces/store.py` e `src/openjarvis/traces/__init__.py`
+  no branch `main` se estiverem ausentes no GitHub (`git checkout arquivo -- src/openjarvis/traces`
+  ou via histórico do commit `#1138`), e verificar a presença de `uv.lock`,
+  `rust/Cargo.lock` e `frontend/src-tauri/Cargo.lock`.
+- Revisar os arquivos de `tests/` além de `tests/agents/test_fake_engine.py` no
+  clone Git completo para garantir que nenhum outro teste importe `agents.hybrid`
+  ou `evals.datasets`/`evals.scorers` arquivados em `arquivo`.
+- Se desejar sync 100% integral no Google AI Studio sem truncamento, reduzir o
+  total do branch `main` no GitHub para < 950 arquivos (ex.: consolidando testes
+  restantes em `tests/` ou removendo artefatos redundantes).
 
-[P3] ATUALIZAR LOCKFILES NO CLONE GIT (REQUER `cargo` E `uv`)
+[P2] ATUALIZAR LOCKFILES NO CLONE GIT (REQUER `cargo` E `uv`)
 - `cd rust && cargo update -p quinn-proto` (fecha Dependabot #2 e #3 — High)
 - `cd frontend/src-tauri && cargo update --workspace` (revisar `glib` #1)
 - `uv lock --upgrade-package setuptools --upgrade-package diskcache`
@@ -284,7 +324,7 @@ reimportado integralmente em um novo workspace do Google AI Studio.
   `.github/security/advisory-exceptions.json` qualquer exceção cujo pacote
   tenha sido atualizado (exceções obsoletas falham o CI).
 
-[P4] GARANTIR 100% VERDE NOS WORKFLOWS DO GITHUB ACTIONS
+[P3] GARANTIR 100% VERDE NOS WORKFLOWS DO GITHUB ACTIONS
 - `CI / security` (`bandit`, `semgrep`, `python-advisories`, `rust-advisories`)
 - `CI / lint` (`ruff check`, `ruff format --check`) — depende de `security`
 - `CI / rust` (`cargo clippy`, `cargo test`)

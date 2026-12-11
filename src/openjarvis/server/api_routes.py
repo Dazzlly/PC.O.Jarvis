@@ -333,35 +333,84 @@ async def memory_config(request: Request):
         raise HTTPException(status_code=500, detail=str(exc))
 
 
-@memory_router.post("/index")
-def memory_index(req: MemoryIndexRequest, request: Request):
-    """Index files from a path into memory."""
-    try:
-        import os
-        from pathlib import Path
+def _resolve_memory_index_roots(request: Request) -> List[Path]:
+    """Return resolved root directories permitted for /v1/memory/index."""
+    import os
+    import tempfile
 
-        from openjarvis.security.file_policy import is_sensitive_file
-        from openjarvis.tools.storage.ingest import ingest_path
+    workspace = os.environ.get("OPENJARVIS_WORKSPACE", "").strip()
+    if workspace:
+        roots = [
+            Path(d).expanduser().resolve()
+            for d in workspace.split(os.pathsep)
+            if d.strip()
+        ]
+        if roots:
+            return roots
 
-        target = Path(req.path).expanduser().resolve()
-        if not target.exists():
-            raise HTTPException(status_code=404, detail=f"Path not found: {req.path}")
+    config = getattr(request.app.state, "config", None)
+    allowed_dirs = getattr(getattr(config, "security", None), "allowed_dirs", None)
+    if allowed_dirs:
+        roots = [Path(d).expanduser().resolve() for d in allowed_dirs if str(d).strip()]
+        if roots:
+            return roots
 
-        # Sandbox: when workspace roots are configured via OPENJARVIS_WORKSPACE
-        # (os.pathsep-separated), only allow indexing inside them. This endpoint
-        # must not become an arbitrary-filesystem read primitive over the API.
-        workspace = os.environ.get("OPENJARVIS_WORKSPACE", "").strip()
-        if workspace:
-            roots = [
-                Path(d).expanduser().resolve()
-                for d in workspace.split(os.pathsep)
-                if d.strip()
-            ]
-            if not any(target == root or root in target.parents for root in roots):
+    candidates = [
+        Path.home().resolve(),
+        Path.cwd().resolve(),
+        Path(tempfile.gettempdir()).resolve(),
+    ]
+    deduped: List[Path] = []
+    for root in candidates:
+        if root not in deduped:
+            deduped.append(root)
+    return deduped
+
+
+def _resolve_confined_index_path(raw_path: str, allowed_roots: List[Path]) -> Path:
+    """Validate and confine a user-supplied path within *allowed_roots*."""
+    import os
+
+    cleaned = raw_path.strip()
+    if not cleaned or "\x00" in cleaned:
+        raise HTTPException(status_code=400, detail="Invalid path.")
+
+    norm_path = os.path.normpath(os.path.abspath(os.path.expanduser(cleaned)))
+    for root in allowed_roots:
+        root_str = str(root)
+        root_prefix = root_str if root_str.endswith(os.sep) else root_str + os.sep
+        if norm_path == root_str:
+            return root
+        if norm_path.startswith(root_prefix):
+            resolved = Path(norm_path).resolve()
+            if not resolved.is_relative_to(root):
                 raise HTTPException(
                     status_code=403,
                     detail="Path is outside the allowed workspace directories.",
                 )
+            return resolved
+
+    raise HTTPException(
+        status_code=403,
+        detail="Path is outside the allowed workspace directories.",
+    )
+
+
+@memory_router.post("/index")
+def memory_index(req: MemoryIndexRequest, request: Request):
+    """Index files from a path into memory."""
+    try:
+        from openjarvis.security.file_policy import is_sensitive_file
+        from openjarvis.tools.storage.ingest import ingest_path
+
+        # Enforce strict directory confinement BEFORE touching the filesystem
+        # so callers cannot probe or read arbitrary paths outside allowed roots.
+        allowed_roots = _resolve_memory_index_roots(request)
+        target = _resolve_confined_index_path(req.path, allowed_roots)
+
+        if not target.exists():
+            raise HTTPException(status_code=404, detail=f"Path not found: {req.path}")
+
         # Never ingest sensitive files (.env, private keys, credentials, ...).
         if target.is_file() and is_sensitive_file(target):
             raise HTTPException(
