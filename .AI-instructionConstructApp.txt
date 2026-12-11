@@ -1,0 +1,273 @@
+OPENJARVIS — INSTRUÇÕES DE CONSTRUÇÃO, ARQUITETURA, COMPILAÇÃO E RELEASE
+Arquivo oculto de governança técnica para ferramentas e agentes de IA
+Última sincronização: v1.1.1-beta (paridade upstream OpenJarvis Desktop 1.0.5 / bb5bd1a)
+================================================================================
+
+Este arquivo define os parâmetros técnicos, padrões de código, regras
+invioláveis, fluxo de testes, pendências conhecidas e checklist obrigatório de
+versionamento e release do projeto OpenJarvis (fork com melhorias de segurança,
+compatibilidade Windows/Linux/macOS e portal GitHub Pages). Ele deve ser lido
+antes de qualquer alteração por qualquer agente ou ferramenta de IA e mantido
+atualizado a cada nova versão.
+
+================================================================================
+1. IDENTIDADE DO PROJETO E ESTADO ATUAL
+================================================================================
+
+- Nome do produto: OpenJarvis / OpenJarvis Desktop
+- Licença: Apache-2.0
+- Versão atual sincronizada: 1.1.1-beta
+  - Debian / RPM pre-release: 1.1.1~beta
+  - Windows MSI (WiX numeric ProductVersion): 1.1.1.0
+  - Canal atual do portal/instaladores: beta
+- Base upstream verificada (5/5 de paridade com OpenJarvis Desktop 1.0.5):
+  1. #1197 — Carregamento imediato de modelos após setup inicial e preservação
+     da lista atual em caso de falha na atualização (`frontend/src/App.tsx`).
+  2. #1168 — Abertura de URLs OAuth no Windows via `os.startfile()` sem truncar
+     parâmetros `&` (`src/openjarvis/core/utils.py`).
+  3. #1136 — Build e verificação em tempo de execução da extensão nativa Rust
+     `openjarvis_rust` (`frontend/src-tauri/src/lib.rs`, `.github/workflows/desktop.yml`).
+  4. #1138 — Índice de busca SQLite FTS5 (`traces_fts`) sincronizado via triggers
+     `AFTER INSERT/UPDATE/DELETE` + backfill automático em Rust e Python
+     (`rust/crates/openjarvis-traces/src/store.rs`, `rust/crates/openjarvis-python/src/traces.rs`,
+     `src/openjarvis/traces/store.py`).
+  5. Instaladores multiplataforma: macOS (Intel & Apple Silicon), Windows (x64 &
+     ARM64 nativo com backend Python x64 em emulação) e Linux x64 (DEB, RPM,
+     AppImage, `.run`, `.tar.gz`).
+
+- Limite de arquivos para Google AI Studio:
+  - O workspace foi enxugado para ~817 arquivos rastreados (abaixo do teto de
+    ~1.000 arquivos do sync do Google AI Studio).
+  - NUNCA recriar pastas duplicadas antigas (`src/site/components/`,
+    `src/site/data/`, `src/site/lib/`) nem commitar caches, `node_modules/`,
+    `dist/`, `target/` ou arquivos temporários que inflam a contagem.
+
+================================================================================
+2. ARQUITETURA E MAPA DE COMPONENTES
+================================================================================
+
+1) Backend Python (`src/openjarvis/`, `pyproject.toml`, `uv.lock`)
+   - Python suportado: >=3.11,<3.14 (wheel numpy Windows exige <3.14).
+   - Gerenciamento de pacotes: `uv` + `hatchling` / `hatch-vcs`.
+   - CLI entrypoints: `jarvis` (`openjarvis.cli:main`) e `openjarvis-eval`.
+   - Submódulos críticos: `core/`, `agents/`, `channels/`, `connectors/`,
+     `engine/`, `evals/`, `hardware/`, `memory/`, `mining/`, `server/`,
+     `traces/`, `tools/`.
+   - Bridge WhatsApp: `src/openjarvis/channels/whatsapp_baileys_bridge/`
+     (Node.js, mantido com 0 vulnerabilidades via npm audit).
+
+2) Extensão Nativa Rust (`rust/Cargo.toml`, `rust/Cargo.lock`, `rust/crates/*`)
+   - Toolchain mínimo: Rust 1.89 (alinhado com `rust/Cargo.toml` e CI `1.97.0`
+     no `cargo-deny`).
+   - 17 crates no workspace; binding Python via PyO3/Maturin em
+     `rust/crates/openjarvis-python`.
+   - Armazenamento de traces com SQLite FTS5 em `rust/crates/openjarvis-traces`.
+
+3) Aplicação Desktop (`frontend/`, `frontend/src-tauri/`)
+   - Frontend: React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + Zustand +
+     Vitest (`frontend/package.json`). Node >=22.22, npm@11.19.0.
+   - Shell nativo: Tauri v2 (`frontend/src-tauri/tauri.conf.json`,
+     `frontend/src-tauri/Cargo.toml`, `frontend/src-tauri/Cargo.lock`).
+   - Credenciais de API em nuvem no Desktop usam `keyring` nativo do SO
+     (macOS Keychain, Windows Credential Manager, Linux Secret Service).
+
+4) Portal GitHub Pages & Distribuição (`package.json`, `src/site/`, `public/downloads/`)
+   - SPA leve na raiz servida na porta 3000 (`npm run dev` / `npm run build`).
+   - Arquivos consolidados em `src/site/`: `App.tsx`, `data.ts`, `portalLogic.ts`,
+     `portalLogic.test.ts`, `main.tsx`, `index.css`.
+   - Empacotamento reproduzível via `scripts/build-installers.sh` + `packaging/`
+     gerando artefatos em `public/downloads/`, `manifest.json` e `SHA256SUMS.txt`.
+
+5) Documentação (`docs/`, `mkdocs.yml`, `README.md`, `SECURITY.md`, `CHANGELOG.md`)
+   - MkDocs Material + `mkdocstrings[python]` (publicado separadamente ou via
+     `.github/workflows/docs.yml`).
+   - IMPORTANTE: Não publicar `docs.yml` e `pages.yml` competindo pelo mesmo
+     ambiente `github-pages` ao mesmo tempo sem coordenação.
+
+================================================================================
+3. REGRAS INVIOLÁVEIS DE CÓDIGO, SEGURANÇA E QUALIDADE
+================================================================================
+
+REGRA 1 — SEM REGRESSÃO DE SEGURANÇA (ZERO ATALHOS)
+- Nunca usar `eval()`, `exec()` sem sandbox AST + builtins restritos, ou
+  `shell=True` com entrada não confiável.
+- Nunca gravar credenciais, tokens ou URLs completas de endpoint com possível
+  userinfo em logs (`_openai_compat.py`, `_endpoint_util.py`, etc.).
+- Nunca salvar chaves de API em `localStorage` no frontend web; manter em
+  memória ou usar o `keyring` nativo do Tauri no Desktop.
+- Toda conexão TLS/SSL deve exigir no mínimo `ssl.TLSVersion.TLSv1_2`
+  (`scripts/oauth_all.py`, `src/openjarvis/channels/irc_channel.py`).
+- Todo acesso a caminho de arquivo derivado de entrada do usuário/API DEVE:
+  1) Validar formato estrito (ex.: regex SHA-256 ou nome seguro sem `..`/`/`), e
+  2) Verificar confinamento com `Path.resolve().is_relative_to(base.resolve())`.
+- Toda URL aberta em `urllib.request.urlopen()` deve validar esquema
+  `http`/`https` e `netloc` não vazio antes da requisição.
+- Todo parser XML sobre dados externos (`news_rss.py`, etc.) deve rejeitar
+  declarações `<!DOCTYPE` e `<!ENTITY` antes do parse.
+- Todo `window.open()` e link `target="_blank"` deve usar `noopener,noreferrer`.
+- Toda renderização dinâmica em JS puro (`docs/javascripts/leaderboard.js`) deve
+  usar `createElement` + `textContent` (proibido `innerHTML` com dados externos).
+- Exceção protocolar documentada: HMAC-SHA1 em `twitter_channel.py` é exigido
+  pelo protocolo OAuth 1.0a e NÃO deve ser trocado sem quebrar a API do X/Twitter.
+
+REGRA 2 — PERMISSÕES MÍNIMAS NO GITHUB ACTIONS
+- Todo workflow em `.github/workflows/*.yml` deve declarar bloco `permissions:`
+  explícito com privilégio mínimo (ex.: `contents: read`, elevando apenas no job
+  que realmente precisa de `contents: write`, `pages: write`, `id-token: write`).
+- Nunca silenciar falhas de segurança (`bandit`, `semgrep`, `cargo-deny`,
+  `audit_dependencies.py`, `check-audit.mjs`) mascarando exit codes ou ampliando
+  waivers sem revisão explícita do mantenedor.
+
+REGRA 3 — PORTABILIDADE WINDOWS / MACOS / LINUX
+- No Windows, manter detecção de RAM via `GlobalMemoryStatusEx` (`_total_ram_gb`)
+  sem depender de `wmic` (removido no Windows 11 24H2).
+- Nunca usar `/tmp/...` hardcoded; usar `tempfile.mkdtemp()` / `tempfile.gettempdir()`.
+- Manter `from __future__ import annotations` compatível com `typing.get_type_hints()`
+  sem quebrar anotações protegidas por `if TYPE_CHECKING:`.
+
+REGRA 4 — SINCRONIZAÇÃO DE VERSÕES (ATUALIZAR TUDO JUNTO)
+Sempre que a versão mudar, sincronizar OBRIGATORIAMENTE:
+  1. `package.json` (raiz — portal)
+  2. `frontend/package.json`
+  3. `frontend/src-tauri/tauri.conf.json`
+  4. `frontend/src-tauri/Cargo.toml` (+ atualizar `frontend/src-tauri/Cargo.lock`)
+  5. `packaging/linux/openjarvis.spec` (usar `~beta` / `~rc` quando pré-release)
+  6. `packaging/windows/installer.nsi` e `packaging/windows/openjarvis.wxs`
+     (ProductVersion numérico `X.Y.Z.N`)
+  7. `scripts/build-installers.sh` (gerar novos artefatos, `manifest.json` e
+     `SHA256SUMS.txt` em `public/downloads/`)
+  8. `src/site/data.ts` (versão, canal, hashes SHA-256 e tamanhos de fallback)
+  9. `README.md`, `CHANGELOG.md`, `SECURITY.md` (se houver correções) e este
+     arquivo `.AI-instructionConstructApp.txt`.
+
+================================================================================
+4. FLUXO DE TESTES E VERIFICAÇÃO LOCAL/CI
+================================================================================
+
+A) Portal GitHub Pages (raiz)
+   npm test
+   CI=true npm test
+   npm run lint
+   npm run build
+
+B) Frontend Desktop (`frontend/`)
+   cd frontend
+   npm ci
+   npx tsc --noEmit
+   npm test
+   node --test scripts/check-audit.node-test.mjs
+   npm run build
+
+C) Backend Python (raiz — requer `uv` e Rust para extensão nativa)
+   uv sync --extra dev --extra framework-comparison --extra server --extra inference-cloud
+   uv run ruff check src/ tests/
+   uv run ruff format --check src/ tests/
+   uv run maturin develop --manifest-path rust/crates/openjarvis-python/Cargo.toml
+   uv run pytest tests/ -n auto -q --tb=short -m "not live and not cloud and not hub" --cov=openjarvis --cov-fail-under=60
+   bandit -r src/openjarvis -lll -iii -f screen
+   python scripts/security/audit_dependencies.py python --lockfile uv.lock --output python-lock-audit.json
+
+D) Rust Backend & Desktop
+   cd rust && cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings
+   cargo deny --manifest-path rust/Cargo.toml --locked check advisories sources
+   cargo deny --manifest-path frontend/src-tauri/Cargo.toml --locked check advisories sources
+
+E) Empacotamento de Distribuição (Portal)
+   bash scripts/build-installers.sh
+   (Depois sincronizar `public/downloads/manifest.json` com `src/site/data.ts`
+   e reexecutar `npm test`.)
+
+================================================================================
+5. PENDÊNCIAS CONHECIDAS PARA FINALIZAR APÓS REIMPORTAÇÃO COMPLETA NO AI STUDIO
+================================================================================
+
+Na sessão anterior, o workspace original excedia o limite de ~1.000 arquivos do
+Google AI Studio, fazendo com que alguns diretórios/lockfiles ficassem de fora
+do import. Agora que o repositório está em ~817 arquivos, ao reimportar do zero
+este checklist deve ser executado PRIMEIRO:
+
+[P1] CONFERIR INTEGRIDADE DE DIRETÓRIOS QUE FICARAM FORA DO IMPORT ANTERIOR
+- Verificar se existem e estão íntegros no repositório reimportado:
+  - `src/openjarvis/traces/` (incluindo `store.py` com FTS5 `#1138`)
+  - `src/openjarvis/server/` (`app.py`, `api_routes.py`, `connectors_router.py`)
+  - `tests/` (suíte completa exigida por `CI / test` com cobertura >= 60%)
+  - `uv.lock`, `rust/Cargo.lock`, `frontend/src-tauri/Cargo.lock`
+- Se `src/openjarvis/traces/` tiver sido removida por engano em algum sync no
+  GitHub, restaurar imediatamente via histórico Git antes de rodar testes/docs.
+
+[P2] FECHAR ALERTAS CODEQL #40–#44 EM `src/openjarvis/server/`
+- Aplicar validação estrita de caminho (`Path.resolve().is_relative_to(base)`)
+  e sanitização de nomes nos arquivos que não estavam no import anterior:
+  - `src/openjarvis/server/api_routes.py` (linha ~346 — alerta #40)
+  - `src/openjarvis/server/app.py` (linhas ~559, 562, 563 — alertas #41, #42, #43)
+  - `src/openjarvis/server/connectors_router.py` (linha ~530 — alerta #44)
+- Conferir também se restou qualquer alerta aberto no GitHub Code Scanning
+  (ex.: #39 URL substring sanitization ou alertas de Rust CodeQL).
+
+[P3] ATUALIZAR LOCKFILES E RESOLVER ALERTAS DEPENDABOT + CI SECURITY
+- Atualizar crates Rust vulneráveis:
+  - `cd rust && cargo update -p quinn-proto` (corrige Dependabot #2 e #3 — High)
+  - `cd frontend/src-tauri && cargo update --workspace` (revisar `glib` #1)
+- Atualizar pacotes Python transitivos no lockfile:
+  - `uv lock --upgrade-package setuptools --upgrade-package diskcache`
+    (ou alinhar com `pyproject.toml` caso vLLM/DSPy fixem faixas específicas)
+- ATENÇÃO ÀS DATAS DE EXPIRAÇÃO DE EXCEÇÕES DE SEGURANÇA:
+  - `frontend/scripts/check-audit.mjs`: exceção temporária de `deepmerge`
+    (dev-only, `GHSA-gcqx-w48m-w2h4`) EXPIROU em `2026-11-27`. Verificar se
+    existe atualização de `vite-plugin-pwa`/`workbox-build`/`deepmerge` ou
+    decidir com o mantenedor a remoção/renovação auditada.
+  - `.github/security/advisory-exceptions.json`: todas as 8 exceções
+    (`glib`, `diskcache`, `setuptools`, `pin-utils`, `proc-macro-error`,
+    `zvariant`, `zbus_names`, `zvariant_derive`) EXPIRAM em `2026-12-16`!
+    Sem atualizar os lockfiles ou revisar/renovar justificadamente antes dessa
+    data, os jobs `CI / security / Python locked dependency advisories` e
+    `CI / security / Rust advisories` falham e bloqueiam `CI / lint`.
+
+[P4] GARANTIR 100% VERDE NOS WORKFLOWS DO GITHUB ACTIONS
+- `CI / security` (`bandit`, `semgrep`, `python-advisories`, `rust-advisories`)
+- `CI / lint` (`ruff check`, `ruff format --check`) — depende de `security`
+- `CI / rust` (`cargo clippy`, `cargo test`)
+- `CI / test` (Python 3.11 & 3.12, `maturin develop`, `pytest --cov-fail-under=60`)
+- `CI / test-windows` (Python 3.12 & 3.13, `GlobalMemoryStatusEx`, `openjarvis_rust`)
+- `Deploy GitHub Pages Portal` (`.github/workflows/pages.yml`)
+- `Deploy Documentation` (`.github/workflows/docs.yml`) — confirmar se o Pages
+  do repositório aponta para o portal (`pages.yml`) ou MkDocs (`docs.yml`) para
+  evitar conflito de deploy.
+- `Auto-tag on main push` (`.github/workflows/autotag.yml`) — confirmar que não
+  quebra em fork sem tags upstream.
+
+================================================================================
+6. CHECKLIST OBRIGATÓRIO PARA PUBLICAR UM RELEASE OFICIAL
+================================================================================
+
+1. Todos os checks do PR/branch `main` verdes (Security, Lint, Rust, Tests
+   Linux + Windows, Frontend, Pages).
+2. Zero alertas críticos/altos abertos em GitHub Code Scanning e Dependabot
+   (ou exceções explicitamente documentadas e dentro da validade).
+3. Decisão de versão:
+   - Pré-release/beta: `v1.1.1-beta` ou `desktop-v1.1.1-beta` (ou próxima
+     `v1.1.2-beta` / `v1.1.0` estável).
+   - Atenção ao `pyproject.toml` (`hatch-vcs`): `tag_regex` deriva versão Python
+     apenas de tags `vX.Y.Z` sem sufixo (`*dev*`, `*rc*`, `desktop-*` excluídos).
+   - Atenção ao `.github/workflows/desktop.yml`:
+     - Tags `desktop-v*` publicam release oficial do Desktop (macOS Intel +
+       Apple Silicon, Windows x64 + ARM64, Linux x64 DEB/RPM/AppImage +
+       `latest.json` do updater).
+     - Tags `v*` publicam builds rolling (`desktop-edge`) e disparam fluxo PyPI
+       se configurado.
+4. Configurar secrets de assinatura no GitHub Repository Settings (se desejar
+   instaladores assinados e auto-updater funcional no fork):
+   - `TAURI_SIGNING_PRIVATE_KEY` e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
+     (e atualizar `plugins.updater.pubkey` e `plugins.updater.endpoints` em
+     `frontend/src-tauri/tauri.conf.json` para o repositório do fork!).
+   - Certificados opcionais de code signing Apple (notarization) e Windows
+     (Authenticode), caso contrário os instaladores serão gerados sem assinatura
+     comercial (ad-hoc/unsigned).
+5. Atualizar `frontend/src-tauri/tauri.conf.json` (`plugins.updater.endpoints`)
+   e `pyproject.toml` (`[project.urls]`) se o release for publicado no fork em
+   vez do repositório upstream `open-jarvis/OpenJarvis`.
+6. Rodar `bash scripts/build-installers.sh`, atualizar `src/site/data.ts`,
+   `CHANGELOG.md`, `README.md` e `.AI-instructionConstructApp.txt`, commitar e
+   criar a tag git correspondente (`git tag desktop-vX.Y.Z && git push origin desktop-vX.Y.Z`).
+7. Conferir na aba GitHub Releases os instaladores anexados, os checksums
+   SHA-256 e o funcionamento do portal no GitHub Pages.
