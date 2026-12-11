@@ -77,12 +77,23 @@ export const getBase = (): string => {
   return '';
 };
 
+// In-memory local server API key (OPENJARVIS_API_KEY). Keeping the key in JS
+// memory avoids persisting bearer credentials in cleartext localStorage while
+// preserving backward-compatible fallback reads for legacy desktop profiles.
+let _memoryApiKey: string | null = null;
+
+export const setApiKey = (apiKey: string | null): void => {
+  _memoryApiKey = apiKey ? String(apiKey) : null;
+};
+
 // Resolve the local server API key (OPENJARVIS_API_KEY). When `jarvis serve`
 // is started with a key, AuthMiddleware 401s every /v1 and /api request that
-// lacks a Bearer token — so the frontend must send it (#266). Sourced from the
-// same settings blob as the API URL, with an optional build-time env override.
+// lacks a Bearer token — so the frontend must send it (#266).
 // Returns '' when unset, so a keyless local server keeps working unchanged.
 export const getApiKey = (): string => {
+  if (_memoryApiKey !== null) {
+    return _memoryApiKey;
+  }
   try {
     const raw = localStorage.getItem('openjarvis-settings');
     if (raw) {
@@ -90,7 +101,7 @@ export const getApiKey = (): string => {
       if (parsed.apiKey) return String(parsed.apiKey);
     }
   } catch {}
-  if (import.meta.env.VITE_OPENJARVIS_API_KEY) {
+  if (import.meta.env?.VITE_OPENJARVIS_API_KEY) {
     return import.meta.env.VITE_OPENJARVIS_API_KEY as string;
   }
   return '';

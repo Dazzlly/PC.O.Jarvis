@@ -304,6 +304,15 @@ class _OpenAICompatibleEngine(AsyncHTTPEngineMixin, InferenceEngine):
                 f"{self.engine_id} engine not reachable at {self._host}"
             ) from exc
 
+    def _safe_log_host(self) -> str:
+        from urllib.parse import urlsplit
+
+        parts = urlsplit(self._host)
+        if not parts.scheme or not parts.hostname:
+            return "<configured-endpoint>"
+        port = f":{parts.port}" if parts.port else ""
+        return f"{parts.scheme}://{parts.hostname}{port}{parts.path}"
+
     def list_models(self) -> List[str]:
         try:
             resp = self._client.get(f"{self._api_prefix}/models")
@@ -314,10 +323,10 @@ class _OpenAICompatibleEngine(AsyncHTTPEngineMixin, InferenceEngine):
             httpx.HTTPStatusError,
         ) as exc:
             logger.warning(
-                "Failed to list models from %s at %s: %s",
+                "Failed to list models from %s at %s (%s)",
                 self.engine_id,
-                self._host,
-                exc,
+                self._safe_log_host(),
+                type(exc).__name__,
             )
             return []
         data = resp.json()
@@ -329,10 +338,10 @@ class _OpenAICompatibleEngine(AsyncHTTPEngineMixin, InferenceEngine):
             return resp.status_code == 200
         except Exception as exc:
             logger.debug(
-                "%s health check failed at %s: %s",
+                "%s health check failed at %s (%s)",
                 self.engine_id,
-                self._host,
-                exc,
+                self._safe_log_host(),
+                type(exc).__name__,
             )
             return False
 

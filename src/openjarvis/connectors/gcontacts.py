@@ -206,18 +206,25 @@ class GContactsConnector(BaseConnector):
         Any other *code* is treated as a raw token / auth code.
         """
         code = code.strip()
-        if ":" in code and ".apps.googleusercontent.com" in code:
-            client_id, client_secret = code.split(":", 1)
-            save_tokens(
-                self._credentials_path,
-                {
-                    "client_id": client_id.strip(),
-                    "client_secret": client_secret.strip(),
-                },
-            )
-        else:
-            # Raw token or auth code
-            save_tokens(self._credentials_path, {"token": code})
+        if ":" in code:
+            client_id, client_secret = (part.strip() for part in code.split(":", 1))
+            if (
+                client_id.endswith(".apps.googleusercontent.com")
+                and len(client_id) > len(".apps.googleusercontent.com")
+                and "/" not in client_id
+                and "@" not in client_id
+                and " " not in client_id
+            ):
+                save_tokens(
+                    self._credentials_path,
+                    {
+                        "client_id": client_id,
+                        "client_secret": client_secret,
+                    },
+                )
+                return
+        # Raw token or auth code
+        save_tokens(self._credentials_path, {"token": code})
 
     def sync(
         self,

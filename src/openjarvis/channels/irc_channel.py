@@ -97,6 +97,7 @@ class IRCChannel(BaseChannel):
             sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             if self._use_tls:
                 ctx = ssl.create_default_context()
+                ctx.minimum_version = ssl.TLSVersion.TLSv1_2
                 sock = ctx.wrap_socket(sock, server_hostname=self._server)
 
             sock.connect((self._server, self._port))

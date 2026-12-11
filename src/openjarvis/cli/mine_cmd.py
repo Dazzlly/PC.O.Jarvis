@@ -447,9 +447,19 @@ def init(
         max_model_len = 8192
         gpu_memory_utilization = 0.96
 
-    if pearld_password_env not in os.environ:
+    import re as _re
+
+    env_match = _re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", pearld_password_env)
+    if env_match is None:
+        raise click.ClickException(
+            "pearld_password_env must be an environment variable name "
+            "(letters, digits, underscores), not a literal credential."
+        )
+    validated_env_name = env_match.group(0)
+
+    if validated_env_name not in os.environ:
         click.echo(
-            f"Warning: ${pearld_password_env} is not set. "
+            f"Warning: ${validated_env_name} is not set. "
             "Set it before `jarvis mine start`.",
             err=True,
         )
@@ -477,7 +487,7 @@ gpu_memory_utilization = {gpu_memory_utilization}
 max_model_len = {max_model_len}
 pearld_rpc_url = "{pearld_url}"
 pearld_rpc_user = "{pearld_user}"
-pearld_rpc_password_env = "{pearld_password_env}"
+pearld_rpc_password_env = "{validated_env_name}"
 hf_token_env = "HF_TOKEN"
 """
     if local_model_path is not None:
@@ -501,16 +511,25 @@ gateway_port = {gateway_port}
 metrics_port = {gateway_metrics_port}
 pearld_rpc_url = "{pearld_url}"
 pearld_rpc_user = "{pearld_user}"
-pearld_rpc_password_env = "{pearld_password_env}"
+pearld_rpc_password_env = "{validated_env_name}"
 """
     if config_path.exists():
         existing = config_path.read_text(encoding="utf-8")
         if "[mining]" in existing:
             click.echo("[mining] section already present; not overwriting.")
             return
-        config_path.write_text(existing.rstrip() + "\n" + section, encoding="utf-8")
+        updated_toml = existing.rstrip() + "\n" + section
     else:
-        config_path.write_text(section.lstrip(), encoding="utf-8")
+        updated_toml = section.lstrip()
+
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+    fd = os.open(config_path, flags, 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(updated_toml)
+    finally:
+        if os.name == "posix":
+            os.chmod(config_path, 0o600)
     load_config.cache_clear()
 
     if selected_provider == "vllm-pearl":

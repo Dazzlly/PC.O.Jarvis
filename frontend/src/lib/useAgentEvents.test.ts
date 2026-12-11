@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { setApiKey } from './api';
 import { buildWsProtocols, buildWsUrl } from './useAgentEvents';
 
 const SETTINGS_KEY = 'openjarvis-settings';
@@ -19,9 +20,11 @@ class MemoryStorage {
 beforeEach(() => {
   (globalThis as unknown as { localStorage: MemoryStorage }).localStorage =
     new MemoryStorage();
+  setApiKey(null);
 });
 
 afterEach(() => {
+  setApiKey(null);
   (globalThis as unknown as { localStorage?: MemoryStorage }).localStorage =
     undefined;
 });
@@ -32,9 +35,9 @@ describe('buildWsUrl', () => {
       SETTINGS_KEY,
       JSON.stringify({
         apiUrl: 'https://jarvis.example.com:8443',
-        apiKey: 'secret+/=',
       }),
     );
+    setApiKey('secret+/=');
 
     const url = new URL(buildWsUrl('agent/one'));
 
@@ -60,8 +63,8 @@ describe('buildWsProtocols', () => {
     ['secret+/=', 'c2VjcmV0Ky89'],
     ['bearer', 'YmVhcmVy'],
     ['sëcret🔑', 'c8OrY3JldPCflJE'],
-  ])('offers a browser-safe encoding of API key %j', (apiKey, encoded) => {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ apiKey }));
+  ])('offers a browser-safe encoding of API key %j', (tokenValue, encoded) => {
+    setApiKey(tokenValue);
 
     const protocols = buildWsProtocols();
 

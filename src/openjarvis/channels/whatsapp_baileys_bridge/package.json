@@ -8,8 +8,13 @@
     "start": "node dist/bridge.js"
   },
   "dependencies": {
-    "@whiskeysockets/baileys": "^7.0.0-rc.9",
+    "@whiskeysockets/baileys": "^7.2.0",
     "qrcode-terminal": "^0.12"
+  },
+  "overrides": {
+    "ws": "^8.23.2",
+    "sharp": "^0.35.6",
+    "music-metadata": "^13.2.2"
   },
   "devDependencies": {
     "typescript": "^5.0"

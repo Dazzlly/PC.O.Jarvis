@@ -275,6 +275,7 @@ def _wait_for_code_https(port: int = 8888, timeout: int = 120) -> str:
 
     server = HTTPServer(("127.0.0.1", port), Handler)
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     ctx.load_cert_chain(cert_path, key_path)
     server.socket = ctx.wrap_socket(server.socket, server_side=True)
     server.timeout = timeout

@@ -13,6 +13,21 @@ function render(message: Partial<ChatMessage>) {
   );
 }
 
+function extractPlainText(markup: string): string {
+  let out = '';
+  let insideTag = false;
+  for (const ch of markup) {
+    if (ch === '<') {
+      insideTag = true;
+    } else if (ch === '>') {
+      insideTag = false;
+    } else if (!insideTag) {
+      out += ch;
+    }
+  }
+  return out;
+}
+
 describe('message text direction', () => {
   it('lets each assistant block pick its own direction', () => {
     const html = render({
@@ -38,7 +53,7 @@ describe('message text direction', () => {
 
     expect(html).toMatch(/<blockquote dir="auto">/);
     expect(html).toMatch(/<blockquote dir="auto">[\s\S]*<div[^>]*dir="ltr"/);
-    expect(html.replace(/<[^>]*>/g, '')).toContain('const value = 1;');
+    expect(extractPlainText(html)).toContain('const value = 1;');
   });
 
   it('lets mixed-language table cells choose their direction independently', () => {

@@ -12,6 +12,9 @@ on:
       - 'scripts/install/**'
       - 'tests/install/bash/**'
 
+permissions:
+  contents: read
+
 jobs:
   bats:
     runs-on: ubuntu-latest

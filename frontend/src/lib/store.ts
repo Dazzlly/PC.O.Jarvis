@@ -14,7 +14,7 @@ import type {
   ToolCallInfo,
   TokenUsage,
 } from '../types';
-import type { ManagedAgent } from './api';
+import { setApiKey, type ManagedAgent } from './api';
 import { isEmbedOnlyModel } from './model-capabilities';
 import { serializeToolCallArguments } from './tool-call';
 
@@ -134,15 +134,21 @@ function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return defaults;
-    return { ...defaults, ...JSON.parse(raw) };
+    const loaded = { ...defaults, ...JSON.parse(raw) };
+    if (loaded.apiKey) {
+      setApiKey(loaded.apiKey);
+    }
+    return loaded;
   } catch {
     return defaults;
   }
 }
 
 function saveSettings(settings: Settings): void {
+  setApiKey(settings.apiKey || null);
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    const { apiKey: _inMemoryOnly, ...persisted } = settings;
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(persisted));
   } catch {
     // Ignore QuotaExceededError / private-browsing storage restrictions.
   }
