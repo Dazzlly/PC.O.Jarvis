@@ -171,3 +171,72 @@ export function computeReleaseReadiness(items: ReleaseReadinessItem[]): {
     remaining: total - completed,
   };
 }
+
+export type BackendHealthState = 'checking' | 'online' | 'degraded' | 'offline';
+
+export const DEFAULT_HEALTH_ENDPOINT = 'http://127.0.0.1:8000/health';
+
+export function validateHealthEndpoint(
+  raw: string,
+): { ok: true; url: string } | { ok: false; error: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { ok: false, error: 'Enter a backend URL (e.g. http://127.0.0.1:8000/health).' };
+  }
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) {
+    return { ok: false, error: 'URL contains invalid control characters.' };
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { ok: false, error: 'Enter a valid http:// or https:// URL.' };
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { ok: false, error: 'Only http:// and https:// endpoints are allowed.' };
+  }
+  if (!parsed.hostname) {
+    return { ok: false, error: 'Endpoint must include a valid host.' };
+  }
+  if (!parsed.pathname || parsed.pathname === '/') {
+    parsed.pathname = '/health';
+  }
+  return { ok: true, url: parsed.toString() };
+}
+
+export function classifyHealthResponse(
+  httpStatus: number,
+  payload: unknown,
+): { state: 'online' | 'degraded'; detail: string } {
+  const obj =
+    payload && typeof payload === 'object' && !Array.isArray(payload)
+      ? (payload as Record<string, unknown>)
+      : null;
+
+  const statusText = typeof obj?.status === 'string' ? obj.status.toLowerCase() : '';
+  const detailText = typeof obj?.detail === 'string' ? obj.detail : '';
+
+  if (httpStatus >= 200 && httpStatus < 300) {
+    if (statusText === 'degraded' || statusText === 'unhealthy' || statusText === 'error') {
+      return {
+        state: 'degraded',
+        detail: detailText || `Backend reported status "${statusText}"`,
+      };
+    }
+    return {
+      state: 'online',
+      detail: statusText === 'ok' ? 'Engine healthy (HTTP 200)' : `Reachable (HTTP ${httpStatus})`,
+    };
+  }
+
+  return {
+    state: 'degraded',
+    detail: detailText || `Backend responded with HTTP ${httpStatus}`,
+  };
+}
+
+export function formatLatencyMs(ms: number | null): string {
+  if (ms === null || !Number.isFinite(ms) || ms < 0) return '—';
+  if (ms < 1) return '<1 ms';
+  return `${Math.round(ms)} ms`;
+}

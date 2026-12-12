@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
+  Activity,
   ArrowDownToLine,
   ArrowUpRight,
   Check,
   Copy,
   Menu,
+  RefreshCw,
   Search,
   ShieldCheck,
   Terminal,
@@ -29,15 +31,24 @@ import {
 } from './data';
 import {
   buildVerifyCommand,
+  classifyHealthResponse,
   computeReleaseReadiness,
+  DEFAULT_HEALTH_ENDPOINT,
   detectPlatformFromUserAgent,
   filterArtifactsByPlatform,
   filterChangelogReleases,
   filterRoadmapItems,
   formatBytes,
+  formatLatencyMs,
   mergeManifestWithFallback,
   resolveAssetUrl,
+  validateHealthEndpoint,
+  type BackendHealthState,
 } from './portalLogic';
+
+const HEALTH_STORAGE_KEY = 'openjarvis-portal-health-url';
+const HEALTH_POLL_INTERVAL_MS = 30_000;
+const HEALTH_TIMEOUT_MS = 4_000;
 
 const PLATFORM_TABS: Array<{ id: PlatformId; label: string }> = [
   { id: 'all', label: 'All Platforms' },
@@ -92,6 +103,147 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [demoImgFailed, setDemoImgFailed] = useState<boolean>(false);
   const [archImgFailed, setArchImgFailed] = useState<boolean>(false);
+
+  const [healthEndpoint, setHealthEndpoint] = useState<string>(() => {
+    try {
+      const saved = typeof window !== 'undefined' ? window.localStorage.getItem(HEALTH_STORAGE_KEY) : null;
+      if (saved) {
+        const checked = validateHealthEndpoint(saved);
+        if (checked.ok) return checked.url;
+      }
+    } catch {
+      // Ignore storage access errors in restricted frames
+    }
+    return DEFAULT_HEALTH_ENDPOINT;
+  });
+  const [healthDraftUrl, setHealthDraftUrl] = useState<string>(healthEndpoint);
+  const [healthUrlError, setHealthUrlError] = useState<string | null>(null);
+  const [healthState, setHealthState] = useState<BackendHealthState>('checking');
+  const [healthDetail, setHealthDetail] = useState<string>('Probing local OpenJarvis daemon...');
+  const [healthLatencyMs, setHealthLatencyMs] = useState<number | null>(null);
+  const [healthLastChecked, setHealthLastChecked] = useState<string | null>(null);
+  const [healthRefreshing, setHealthRefreshing] = useState<boolean>(false);
+  const [healthPopoverOpen, setHealthPopoverOpen] = useState<boolean>(false);
+  const healthContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const probeBackendHealth = useCallback(async (targetUrl: string) => {
+    setHealthRefreshing(true);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
+    const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
+    try {
+      const res = await fetch(targetUrl, {
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      const elapsed =
+        (typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt;
+      let payload: unknown = null;
+      try {
+        payload = await res.json();
+      } catch {
+        payload = null;
+      }
+      const classified = classifyHealthResponse(res.status, payload);
+      setHealthState(classified.state);
+      setHealthDetail(classified.detail);
+      setHealthLatencyMs(elapsed);
+    } catch (err) {
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      setHealthState('offline');
+      setHealthDetail(
+        isAbort
+          ? `Timed out after ${HEALTH_TIMEOUT_MS / 1000}s`
+          : 'Unreachable — start the local daemon with jarvis serve',
+      );
+      setHealthLatencyMs(null);
+    } finally {
+      window.clearTimeout(timeoutId);
+      setHealthLastChecked(
+        new Date().toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }),
+      );
+      setHealthRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    setHealthState('checking');
+    void probeBackendHealth(healthEndpoint);
+    const intervalId = window.setInterval(() => {
+      void probeBackendHealth(healthEndpoint);
+    }, HEALTH_POLL_INTERVAL_MS);
+    const onFocus = () => {
+      void probeBackendHealth(healthEndpoint);
+    };
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [healthEndpoint, probeBackendHealth]);
+
+  useEffect(() => {
+    if (!healthPopoverOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setHealthPopoverOpen(false);
+    };
+    const onMouseDown = (event: MouseEvent) => {
+      if (
+        healthContainerRef.current &&
+        event.target instanceof Node &&
+        !healthContainerRef.current.contains(event.target)
+      ) {
+        setHealthPopoverOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onMouseDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onMouseDown);
+    };
+  }, [healthPopoverOpen]);
+
+  function handleSaveHealthEndpoint(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const result = validateHealthEndpoint(healthDraftUrl);
+    if (!result.ok) {
+      setHealthUrlError(result.error);
+      return;
+    }
+    setHealthUrlError(null);
+    setHealthDraftUrl(result.url);
+    try {
+      window.localStorage.setItem(HEALTH_STORAGE_KEY, result.url);
+    } catch {
+      // Ignore storage errors
+    }
+    if (result.url === healthEndpoint) {
+      void probeBackendHealth(result.url);
+    } else {
+      setHealthEndpoint(result.url);
+    }
+  }
+
+  function handleResetHealthEndpoint() {
+    setHealthUrlError(null);
+    setHealthDraftUrl(DEFAULT_HEALTH_ENDPOINT);
+    try {
+      window.localStorage.removeItem(HEALTH_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    if (healthEndpoint === DEFAULT_HEALTH_ENDPOINT) {
+      void probeBackendHealth(DEFAULT_HEALTH_ENDPOINT);
+    } else {
+      setHealthEndpoint(DEFAULT_HEALTH_ENDPOINT);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -213,7 +365,189 @@ export default function App() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            {/* Live Backend Health Status Indicator */}
+            <div ref={healthContainerRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setHealthPopoverOpen((prev) => !prev)}
+                aria-expanded={healthPopoverOpen}
+                aria-controls="health-status-popover"
+                aria-label={`Backend connection health: ${
+                  healthState === 'online'
+                    ? `Online (${formatLatencyMs(healthLatencyMs)})`
+                    : healthState === 'degraded'
+                      ? 'Degraded'
+                      : healthState === 'checking'
+                        ? 'Checking'
+                        : 'Offline'
+                }`}
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0891b2] whitespace-nowrap shrink-0"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full shrink-0 ${
+                    healthState === 'online'
+                      ? 'bg-emerald-500'
+                      : healthState === 'degraded'
+                        ? 'bg-amber-500'
+                        : healthState === 'checking'
+                          ? 'bg-cyan-500 animate-pulse'
+                          : 'bg-rose-500'
+                  }`}
+                />
+                <span className="font-semibold text-slate-800">
+                  {healthState === 'online'
+                    ? 'Online'
+                    : healthState === 'degraded'
+                      ? 'Degraded'
+                      : healthState === 'checking'
+                        ? 'Checking'
+                        : 'Offline'}
+                </span>
+                {healthState === 'online' && healthLatencyMs !== null && (
+                  <span className="hidden lg:inline font-mono text-[11px] text-slate-500 tabular-nums">
+                    {formatLatencyMs(healthLatencyMs)}
+                  </span>
+                )}
+              </button>
+
+              {healthPopoverOpen && (
+                <div
+                  id="health-status-popover"
+                  role="dialog"
+                  aria-label="Backend connection health"
+                  className="fixed inset-x-4 top-[4.25rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[22rem] rounded-xl border border-slate-200 bg-white p-4 shadow-lg z-40"
+                >
+                  <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div className="flex items-center gap-2">
+                      <Activity className="h-4 w-4 text-[#0891b2] shrink-0" aria-hidden="true" />
+                      <div>
+                        <p className="text-xs font-semibold text-slate-950">Backend Health</p>
+                        <p className="text-[11px] text-slate-500">
+                          Live <code className="font-mono text-slate-600">/health</code> connection probe
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void probeBackendHealth(healthEndpoint)}
+                      disabled={healthRefreshing}
+                      aria-label="Check backend health now"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${healthRefreshing ? 'animate-spin' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span>Check now</span>
+                    </button>
+                  </div>
+
+                  <dl className="mt-3 grid grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <dt className="text-slate-500">Status</dt>
+                      <dd
+                        className={`mt-0.5 font-semibold ${
+                          healthState === 'online'
+                            ? 'text-emerald-700'
+                            : healthState === 'degraded'
+                              ? 'text-amber-700'
+                              : healthState === 'checking'
+                                ? 'text-cyan-700'
+                                : 'text-rose-700'
+                        }`}
+                      >
+                        {healthState === 'online'
+                          ? 'Healthy'
+                          : healthState === 'degraded'
+                            ? 'Degraded'
+                            : healthState === 'checking'
+                              ? 'Checking...'
+                              : 'Offline'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Latency</dt>
+                      <dd className="mt-0.5 font-mono font-medium text-slate-900 tabular-nums">
+                        {formatLatencyMs(healthLatencyMs)}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <p className="mt-2.5 text-xs leading-relaxed text-slate-600">{healthDetail}</p>
+                  {healthLastChecked && (
+                    <p className="mt-1 font-mono text-[11px] text-slate-400 tabular-nums">
+                      Last checked {healthLastChecked} · polls every 30s
+                    </p>
+                  )}
+
+                  <form onSubmit={handleSaveHealthEndpoint} className="mt-3.5 border-t border-slate-100 pt-3">
+                    <label
+                      htmlFor="health-endpoint-input"
+                      className="block text-[11px] font-medium text-slate-600"
+                    >
+                      Backend Health URL
+                    </label>
+                    <input
+                      id="health-endpoint-input"
+                      type="text"
+                      value={healthDraftUrl}
+                      onChange={(e) => {
+                        setHealthDraftUrl(e.target.value);
+                        if (healthUrlError) setHealthUrlError(null);
+                      }}
+                      placeholder={DEFAULT_HEALTH_ENDPOINT}
+                      className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono text-xs text-slate-900 focus:border-[#0891b2] focus:bg-white focus:outline-none"
+                    />
+                    {healthUrlError && (
+                      <p role="alert" className="mt-1.5 text-xs font-medium text-rose-700">
+                        {healthUrlError}
+                      </p>
+                    )}
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={handleResetHealthEndpoint}
+                        className="text-xs font-medium text-slate-500 hover:text-slate-800 hover:underline underline-offset-2"
+                      >
+                        Reset default
+                      </button>
+                      <button
+                        type="submit"
+                        className="inline-flex h-8 items-center rounded-md bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800"
+                      >
+                        Save &amp; Check
+                      </button>
+                    </div>
+                  </form>
+
+                  {healthState === 'offline' && (
+                    <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px]">
+                      <code className="font-mono text-slate-700">jarvis serve</code>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy('health-serve-cmd', 'jarvis serve')}
+                        className="inline-flex items-center gap-1 font-medium text-[#0891b2] hover:text-[#0e7490]"
+                      >
+                        {copiedId === 'health-serve-cmd' ? (
+                          <>
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" aria-hidden="true" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <a
               href="#downloads"
               className="hidden sm:inline-flex items-center gap-2 rounded-lg bg-[#0891b2] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0e7490] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0891b2] whitespace-nowrap shrink-0"
@@ -226,7 +560,7 @@ export default function App() {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 md:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 md:hidden"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>

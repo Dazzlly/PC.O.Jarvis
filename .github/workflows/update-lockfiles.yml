@@ -1,0 +1,82 @@
+name: Remediate Lockfile Advisories
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update-lockfiles:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Upgrade quinn-proto in rust/Cargo.lock (Dependabot #2 & #3)
+        if: hashFiles('rust/Cargo.lock') != ''
+        working-directory: rust
+        run: cargo update -p quinn-proto
+
+      - name: Upgrade setuptools >= 84.1.0 in uv.lock (Dependabot #33 & #34)
+        if: hashFiles('uv.lock') != ''
+        run: uv lock --upgrade-package setuptools
+
+      - name: Prune resolved setuptools exception if upgraded in uv.lock
+        if: hashFiles('uv.lock') != ''
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, tomllib
+
+          lock = tomllib.loads(pathlib.Path("uv.lock").read_text(encoding="utf-8"))
+          setuptools_versions = [
+              pkg.get("version", "")
+              for pkg in lock.get("package", [])
+              if pkg.get("name") == "setuptools"
+          ]
+          print("Locked setuptools versions:", setuptools_versions)
+          if setuptools_versions and all(
+              tuple(int(p) for p in v.split(".")[:3]) >= (84, 1, 0)
+              for v in setuptools_versions
+          ):
+              policy_path = pathlib.Path(".github/security/advisory-exceptions.json")
+              policy = json.loads(policy_path.read_text(encoding="utf-8"))
+              before = len(policy["exceptions"])
+              policy["exceptions"] = [
+                  e for e in policy["exceptions"]
+                  if not (e.get("lockfile") == "uv.lock" and e.get("package") == "setuptools")
+              ]
+              if len(policy["exceptions"]) != before:
+                  policy_path.write_text(json.dumps(policy, indent=2) + "\n", encoding="utf-8")
+                  print("Removed resolved setuptools exception from advisory-exceptions.json")
+          PY
+
+      - name: Validate Python locked dependency advisories
+        if: hashFiles('uv.lock') != ''
+        run: >-
+          python3 scripts/security/audit_dependencies.py python
+          --lockfile uv.lock --output python-lock-audit.json
+
+      - name: Commit updated lockfiles
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rust/Cargo.lock uv.lock .github/security/advisory-exceptions.json || true
+          if git diff --cached --quiet; then
+            echo "Lockfiles are already up to date."
+            exit 0
+          fi
+          git commit -m "chore(security): upgrade quinn-proto and setuptools lockfiles"
+          git push

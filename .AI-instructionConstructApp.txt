@@ -64,10 +64,10 @@ atualizado a cada nova versão.
      benchmarks acadêmicos (`evals/datasets`, `evals/scorers`, `tests/evals/`).
      Workflow `.github/workflows/docs.yml` dispara apenas no branch `arquivo`
      ou `workflow_dispatch`.
-  3. `repo-page`: branch dedicado à publicação do Portal no GitHub Pages via
-     `.github/workflows/pages.yml` (dispara em push no branch `repo-page` ou
-     `workflow_dispatch`; lembrar de autorizar `repo-page` em Settings ->
-     Environments -> `github-pages`), eliminando qualquer conflito com `docs.yml`.
+  3. `repo-page`: branch dedicado opcional à publicação do Portal no GitHub Pages via
+     `.github/workflows/pages.yml` (dispara em push nos branches `main` ou `repo-page`
+     e via `workflow_dispatch`; `actions/configure-pages@v5` detecta automaticamente
+     `VITE_BASE_PATH` e gera `.nojekyll` + `404.html`), eliminando conflitos com `docs.yml`.
 
 ================================================================================
 2. ARQUITETURA E MAPA DE COMPONENTES
@@ -303,6 +303,46 @@ reimportado integralmente em um novo workspace do Google AI Studio.
   - Sintaxe Python: `python3 -m compileall -q src/openjarvis tests` (exit 0) +
     testes PoC de confinamento de caminho e bloqueio de symlinks/traversal.
 
+[CONCLUÍDO — 2026-12-11 (GitHub Pages, Indicador de Saúde ao Vivo e Dependabot)]
+- **Correção completa do GitHub Pages (`.github/workflows/pages.yml`, `index.html`)**:
+  - Corrigidas versões inválidas das GitHub Actions (`checkout@v7`, `setup-node@v7`,
+    `upload-pages-artifact@v5.0.0`, `deploy-pages@v5`) para releases oficiais
+    estáveis (`checkout@v4`, `setup-node@v4`, `configure-pages@v5`,
+    `upload-pages-artifact@v3`, `deploy-pages@v4`).
+  - Adicionado trigger em `branches: [main, repo-page]` + `workflow_dispatch`,
+    cálculo dinâmico de `VITE_BASE_PATH` via `steps.pages.outputs.base_path`,
+    `npm run lint`, `dist/site/.nojekyll` e fallback `dist/site/404.html`.
+  - Corrigido favicon em `index.html` para `./assets/OpenJarvis_Circular_Logo.png`
+    para reescrita correta sob subpaths (`/OpenJarvis/`).
+  - Regenerados pacotes em `public/downloads/` (`scripts/build-installers.sh`) e
+    sincronizados hashes/tamanhos de fallback em `src/site/data.ts`.
+- **Widget de Saúde do Backend ao Vivo na Barra Superior**:
+  - Portal (`src/site/App.tsx`, `src/site/portalLogic.ts`, `src/site/portalLogic.test.ts`):
+    indicador compacto no cabeçalho (`Online` / `Degraded` / `Checking` / `Offline`
+    + latência em ms) com popover interativo (`#health-status-popover`), polling a
+    cada 30s + foco de janela, timeout de 4s, validação estrita `http:`/`https:` da
+    URL do endpoint `/health` e comando copiável `jarvis serve` quando offline.
+    (9/9 testes passando em `npm test` + verificado em desktop `1440x900` e mobile
+    `390x844` via Playwright).
+  - Desktop/Web (`frontend/src/components/Layout.tsx`): barra de cabeçalho fixa no
+    topo exibindo status vivo (`Backend Healthy` / `Backend Offline` / `Checking Backend`),
+    latência medida em ms, URL do backend, horário da última verificação, botão
+    `Refresh` e atalho `Change URL` para `/settings` quando offline.
+- **Remediação dos 6 Alertas Dependabot (#1, #2, #3, #32, #33, #34)**:
+  - `pyproject.toml`: adicionado `[tool.uv] override-dependencies = ["setuptools>=84.1.0"]`
+    para superar o teto `<81` do `vllm` e fechar alertas `#33` e `#34` ao rodar `uv lock`.
+  - `.github/workflows/update-lockfiles.yml` e target `make fix-dependabot` no `Makefile`:
+    automação (privilégio mínimo) que atualiza `quinn-proto >= 0.11.17` em `rust/Cargo.lock`
+    (`#2`, `#3`), atualiza `setuptools >= 84.1.0` em `uv.lock` (`#33`, `#34`), remove
+    automaticamente a exceção obsoleta de `setuptools` em `.github/security/advisory-exceptions.json`
+    e revalida `audit_dependencies.py` + `cargo deny`.
+  - Alertas sem patch upstream (já documentados com mitigação em `advisory-exceptions.json`
+    até `2027-03-01` — dispensar na UI do Dependabot como mitigados/não utilizados):
+    - `#1` (`glib 0.18.5` em `frontend/src-tauri/Cargo.lock`): Tauri 2 Linux usa GTK3
+      preso à série `0.18.x`; OpenJarvis não utiliza `glib::VariantStrIter`.
+    - `#32` (`diskcache 5.6.3` em `uv.lock`): sem versão corrigida upstream; puxado
+      apenas no extra opcional `learning-dspy` com cache em disco desabilitado.
+
 [P1] AÇÕES PENDENTES NO CLONE GIT LOCAL (POR CONTA DO TRUNCAMENTO EM 998 ARQUIVOS)
 - Restaurar `src/openjarvis/traces/store.py` e `src/openjarvis/traces/__init__.py`
   no branch `main` se estiverem ausentes no GitHub (`git checkout arquivo -- src/openjarvis/traces`
@@ -315,14 +355,14 @@ reimportado integralmente em um novo workspace do Google AI Studio.
   total do branch `main` no GitHub para < 950 arquivos (ex.: consolidando testes
   restantes em `tests/` ou removendo artefatos redundantes).
 
-[P2] ATUALIZAR LOCKFILES NO CLONE GIT (REQUER `cargo` E `uv`)
-- `cd rust && cargo update -p quinn-proto` (fecha Dependabot #2 e #3 — High)
-- `cd frontend/src-tauri && cargo update --workspace` (revisar `glib` #1)
-- `uv lock --upgrade-package setuptools --upgrade-package diskcache`
-  (respeitando limites exigidos por vLLM/DSPy em `pyproject.toml`)
-- Revalidar em seguida `audit_dependencies.py` e remover de
-  `.github/security/advisory-exceptions.json` qualquer exceção cujo pacote
-  tenha sido atualizado (exceções obsoletas falham o CI).
+[P2] EXECUTAR ATUALIZAÇÃO DE LOCKFILES NO GITHUB ACTIONS OU CLONE LOCAL
+- No GitHub -> Actions -> **Remediate Lockfile Advisories** -> **Run workflow**
+  (ou localmente via `make fix-dependabot`) para regenerar `rust/Cargo.lock`
+  (`quinn-proto >= 0.11.17`, fecha #2 e #3) e `uv.lock` (`setuptools >= 84.1.0`,
+  fecha #33 e #34) e limpar automaticamente a exceção de `setuptools`.
+- Na aba GitHub Security -> Dependabot, dispensar `#1` (`glib`) e `#32`
+  (`diskcache`) como "Vulnerable code is not actually used / Mitigated"
+  (já cobertos em `.github/security/advisory-exceptions.json`).
 
 [P3] GARANTIR 100% VERDE NOS WORKFLOWS DO GITHUB ACTIONS
 - `CI / security` (`bandit`, `semgrep`, `python-advisories`, `rust-advisories`)
@@ -331,8 +371,7 @@ reimportado integralmente em um novo workspace do Google AI Studio.
 - `CI / test` (Python 3.11 & 3.12, `maturin develop`, `pytest --cov-fail-under=60`)
 - `CI / test-windows` (Python 3.12 & 3.13, `GlobalMemoryStatusEx`, `openjarvis_rust`)
 - `Deploy GitHub Pages Portal` (`.github/workflows/pages.yml`) — em Settings ->
-  Pages manter `Source = GitHub Actions` e em Settings -> Environments ->
-  `github-pages` autorizar o branch `repo-page`.
+  Pages manter `Source = GitHub Actions` (dispara em `main`, `repo-page` e manual).
 - `Auto-tag on main push` (`.github/workflows/autotag.yml`) — pula com aviso
   limpo em forks sem tags `vX.Y.Z`.
 

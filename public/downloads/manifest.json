@@ -8,8 +8,8 @@
       "filename": "openjarvis_1.1.1-beta_amd64.deb",
       "format": ".deb",
       "arch": "x86_64",
-      "sizeBytes": 148880,
-      "sha256": "d2032b2e5546cfeb7095e84b116f28e4534dad75471079ee681ae68e3fa94c72",
+      "sizeBytes": 149224,
+      "sha256": "e051fff42a2884781c85964a0e995eb5fc8e5f2bab1f215f9a856811856c0990",
       "downloadUrl": "/downloads/openjarvis_1.1.1-beta_amd64.deb"
     },
     {
@@ -18,8 +18,8 @@
       "filename": "openjarvis-1.1.1-beta-linux-x86_64.run",
       "format": ".run",
       "arch": "x86_64",
-      "sizeBytes": 209072,
-      "sha256": "5df89a400bf742e9663dd7a2a8b21c2e8b4b8b5fe0618b863e914ef6c7f3bb92",
+      "sizeBytes": 209586,
+      "sha256": "3c2dc1e6088c3572588f89c1296ab98b97f2e90a59efb4d24c657b1bf423c2b1",
       "downloadUrl": "/downloads/openjarvis-1.1.1-beta-linux-x86_64.run"
     },
     {
@@ -28,8 +28,8 @@
       "filename": "openjarvis-1.1.1-beta-linux-x86_64.tar.gz",
       "format": ".tar.gz",
       "arch": "x86_64",
-      "sizeBytes": 153967,
-      "sha256": "aae15d88ca7cc9cfb53769ac2e17243305ee6d6dfc6c008c1c09a2aea0fe636b",
+      "sizeBytes": 154348,
+      "sha256": "9ebe89babf870bcc7fed50adb3e29398d0adbaf4e8f1e2d8122e6ec1f0c4bce0",
       "downloadUrl": "/downloads/openjarvis-1.1.1-beta-linux-x86_64.tar.gz"
     },
     {
@@ -38,8 +38,8 @@
       "filename": "openjarvis-1.1.1-beta-windows-x64.zip",
       "format": ".zip",
       "arch": "x64 / ARM64",
-      "sizeBytes": 38561,
-      "sha256": "39d9359691b8b0a62376a1c7269256e9400d36548892d370690786720f429ae1",
+      "sizeBytes": 38970,
+      "sha256": "60ebe6c3c4601b5d16065ab19760cfc2ac38e40d6e426f7a1ff521446266e883",
       "downloadUrl": "/downloads/openjarvis-1.1.1-beta-windows-x64.zip"
     },
     {
@@ -48,8 +48,8 @@
       "filename": "openjarvis-1.1.1-beta-macos-universal.tar.gz",
       "format": ".tar.gz",
       "arch": "Universal (arm64 + x86_64)",
-      "sizeBytes": 2585906,
-      "sha256": "cbad9f9b351d4fc1f9d87a501966d206f27bb7b2d708d8fd4a1cf08cbd2d10e1",
+      "sizeBytes": 2586293,
+      "sha256": "f79b6f826d8d2648f277e278c944fe651e016f85a5c183e502a52e5cde7dc23c",
       "downloadUrl": "/downloads/openjarvis-1.1.1-beta-macos-universal.tar.gz"
     }
   ]

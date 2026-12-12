@@ -11,15 +11,19 @@ import {
 } from './data';
 import {
   buildVerifyCommand,
+  classifyHealthResponse,
   computeReleaseReadiness,
+  DEFAULT_HEALTH_ENDPOINT,
   detectPlatformFromUserAgent,
   filterArtifactsByPlatform,
   filterChangelogReleases,
   filterRoadmapItems,
   formatBytes,
+  formatLatencyMs,
   isValidSha256,
   mergeManifestWithFallback,
   resolveAssetUrl,
+  validateHealthEndpoint,
 } from './portalLogic';
 
 test('formatBytes formats sizes across byte, KB, and MB ranges', () => {
@@ -130,4 +134,37 @@ test('filterChangelogReleases, filterRoadmapItems, and computeReleaseReadiness b
   const readiness = computeReleaseReadiness(RELEASE_READINESS_CHECKLIST);
   assert.equal(readiness.completed + readiness.remaining, readiness.total);
   assert.equal(resolveAssetUrl('/downloads/SHA256SUMS.txt', '/OpenJarvis/'), '/OpenJarvis/downloads/SHA256SUMS.txt');
+});
+
+test('validateHealthEndpoint enforces http/https schemes and appends /health to bare origins', () => {
+  assert.deepEqual(validateHealthEndpoint('http://127.0.0.1:8000'), {
+    ok: true,
+    url: DEFAULT_HEALTH_ENDPOINT,
+  });
+  assert.deepEqual(validateHealthEndpoint('https://jarvis.local/custom/health'), {
+    ok: true,
+    url: 'https://jarvis.local/custom/health',
+  });
+  assert.equal(validateHealthEndpoint('').ok, false);
+  assert.equal(validateHealthEndpoint('javascript:alert(1)').ok, false);
+  assert.equal(validateHealthEndpoint('file:///etc/passwd').ok, false);
+  assert.equal(validateHealthEndpoint('not-a-url').ok, false);
+});
+
+test('classifyHealthResponse and formatLatencyMs handle healthy, degraded, and edge states', () => {
+  assert.deepEqual(classifyHealthResponse(200, { status: 'ok' }), {
+    state: 'online',
+    detail: 'Engine healthy (HTTP 200)',
+  });
+  assert.deepEqual(classifyHealthResponse(503, { detail: 'Engine unhealthy' }), {
+    state: 'degraded',
+    detail: 'Engine unhealthy',
+  });
+  assert.deepEqual(classifyHealthResponse(200, { status: 'degraded' }), {
+    state: 'degraded',
+    detail: 'Backend reported status "degraded"',
+  });
+  assert.equal(formatLatencyMs(null), '—');
+  assert.equal(formatLatencyMs(0.4), '<1 ms');
+  assert.equal(formatLatencyMs(24.6), '25 ms');
 });

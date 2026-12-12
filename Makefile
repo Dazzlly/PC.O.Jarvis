@@ -1,4 +1,4 @@
-.PHONY: setup build test lint format
+.PHONY: setup build test lint format fix-dependabot
 
 # Mirrors .github/workflows/ci.yml so `make test` matches CI locally.
 
@@ -17,3 +17,9 @@ lint:
 
 format:
 	uv run ruff format src/ tests/
+
+fix-dependabot:
+	cd rust && cargo update -p quinn-proto
+	uv lock --upgrade-package setuptools
+	python3 scripts/security/audit_dependencies.py python --lockfile uv.lock --output python-lock-audit.json
+	cargo deny --manifest-path rust/Cargo.toml --locked check advisories sources

@@ -2,10 +2,11 @@ name: Deploy GitHub Pages Portal
 
 on:
   push:
-    branches: [repo-page]
+    branches: [main, repo-page]
     paths:
       - 'index.html'
       - 'package.json'
+      - 'tsconfig.json'
       - 'vite.config.ts'
       - 'src/site/**'
       - 'public/**'
@@ -22,36 +23,56 @@ permissions:
   id-token: write
 
 concurrency:
-  group: 'pages-portal'
+  group: 'pages'
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
 
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Compute Vite base path
+        shell: bash
+        run: |
+          BASE_PATH="${{ steps.pages.outputs.base_path }}"
+          if [ -z "$BASE_PATH" ] || [ "$BASE_PATH" = "/" ]; then
+            echo "VITE_BASE_PATH=/" >> "$GITHUB_ENV"
+          else
+            echo "VITE_BASE_PATH=${BASE_PATH%/}/" >> "$GITHUB_ENV"
+          fi
+
       - name: Install portal dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
 
       - name: Build cross-platform installer bundles
         run: bash scripts/build-installers.sh
 
-      - name: Run unit & security verification tests
-        run: npm test
+      - name: Run unit & type-check verification
+        run: |
+          npm test
+          npm run lint
 
       - name: Build GitHub Pages static bundle
-        env:
-          VITE_BASE_PATH: /OpenJarvis/
         run: npm run build
 
+      - name: Prepare GitHub Pages static files
+        shell: bash
+        run: |
+          touch dist/site/.nojekyll
+          cp dist/site/index.html dist/site/404.html
+
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@v3
         with:
           path: dist/site
 
@@ -64,4 +85,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@v4
